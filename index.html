@@ -349,6 +349,28 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
 .photo em .i{width:14px;height:14px}
 .photo input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .photo:focus-within{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
+
+.av.group{border-radius:var(--r);border:1px solid var(--line)}
+.headrow{display:flex;align-items:center;gap:14px;margin:2px 2px 12px}
+.headrow .head{margin:0;flex:1;min-width:0}
+.headrow .av{width:80px;height:80px}
+.picbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.picbar small{display:none;color:var(--ink-2);font-size:13px}
+@media (hover:hover) and (pointer:fine){.picbar small{display:inline}}
+.teampic{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;border-top:1px solid var(--line);margin-top:10px;padding:10px 0 4px}
+.teampic .av{width:64px;height:64px}
+.teampic p{flex:1;min-width:0}
+.teampic p span{display:block;font-size:13px;color:var(--ink-2)}
+.teampic .chips{width:100%}
+.faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:4px;padding-bottom:10px}
+.faces button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:76px;padding:4px 2px;font-size:12px;line-height:1.25;text-align:center;min-width:0}
+.faces button>span:last-child{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow-wrap:anywhere}
+.faces+.btn+.basis{padding:6px 0 10px;text-align:center}
+.manyrow{display:flex;align-items:center;gap:12px;min-height:60px;padding:6px 0}
+.manyrow .av{width:48px;height:48px}
+.manyrow .main{flex:1;min-width:0;overflow-wrap:anywhere}
+.manyrow .t,.manyrow .s{display:block}
+.btn:disabled{opacity:.55}
 .head{margin:2px 2px 12px}
 .head .chips{margin-top:8px}
 .head p{color:var(--ink-2);margin-top:4px}
@@ -427,6 +449,8 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
 <nav class="tabs" id="tabs" aria-label="עמודים"></nav>
 <main class="wrap" id="main"></main>
 <div id="layer" hidden></div>
+<input type="file" accept="image/*" id="teampic-input" class="hide" data-teampic tabindex="-1" aria-hidden="true">
+<input type="file" accept="image/*" id="many-input" class="hide" data-many multiple tabindex="-1" aria-hidden="true">
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
 <script>
@@ -1122,7 +1146,8 @@ function createLink(opts) {
       resync();
       if (!S.queue.includes(op) && !res.ok) { changed(); continue; }
       drop(op);
-      if (code === 'not_found' && op.action === 'undo' && !op.log_id) { changed(); continue; }
+
+      if (code === 'not_found' && ((op.action === 'undo' && !op.log_id) || (op.table === 'photos' && op.action === 'delete'))) { changed(); continue; }
 
       const week = code === 'exists' && op.table === 'skips' && res.error.row && res.error.row.id !== op.row.id && res.error.row.instead_id;
       if (res.ok || (code === 'exists' && op.action === 'add' && !op.instead && !week)) { acked(op, res); landed++; }
@@ -1209,8 +1234,17 @@ function createLink(opts) {
       if (table) replace(table, res.row);
     } else if (res.error && res.error.row) replace(op.table, res.error.row);
     if (res.log_id) remember(op, { logId: res.log_id });
+    if (op.replaces) retire(op);
     saveCopy();
     tell({ type: 'saved', op: op.op_id, table: op.table, action: op.action, removed: res.removed, undone: op.action === 'undo' });
+  }
+
+  
+
+  function retire(op) {
+    const going = op.replaces.map(rowId => ({ action: 'delete', table: 'photos', id: rowId, expect: false, op_id: id('op-'), me: op.me, seq: op.seq }));
+    going.forEach(o => { S.queue.push(o); diskPut(o); });
+    S.done.set('swap:' + op.op_id, { row: op.row.id, person_id: op.row.person_id, was: op.replaces[0], going: going.map(o => o.op_id) });
   }
 
    
@@ -1275,7 +1309,8 @@ function createLink(opts) {
     diskDel(op);
     const rowId = idOf(op);
     const again = more => renamed(op.op_id, { op_id: push(Object.assign({ action: op.action, table: op.table, id: op.id, field: op.field, value: op.value,
-      row: op.row, instead: op.instead, expect: op.expect, of: op.of, about: op.about, log_id: op.log_id, show: op.show, was: op.was, on: op.on, hangs: op.hangs, seen: op.seen }, more)) });
+      row: op.row, instead: op.instead, expect: op.expect, of: op.of, about: op.about, log_id: op.log_id, show: op.show, was: op.was, on: op.on, hangs: op.hangs, seen: op.seen,
+      replaces: op.replaces }, more)) });
     if (choice === 'theirs' || (op.action === 'undo' && choice !== 'mine')) return changed();
 
     if (entry.kind === 'moved') {
@@ -1388,6 +1423,7 @@ function createLink(opts) {
     row = Object.assign({ id: id('x-') }, row);
     if (table === 'photos') S.pictures[row.id] = row.data;
     const { hold: held, on, ...more } = extra || {};
+    if (more.replaces) picture(more.replaces[0]);
     return push(Object.assign({ action: 'add', table, row, held: held || undefined,
       on: on !== undefined ? on : table === 'meetings' ? '' : meetingShown(view(), meetingOf(table, row)) }, more));
   }
@@ -1471,11 +1507,25 @@ function createLink(opts) {
     if (!owner()) claim();
     const kept = S.done.get('kept:' + opId);
     const waiting = S.queue.find(o => o.op_id === opId);
+    if (waiting) delete waiting.replaces;
     if (waiting && !waiting.sent) {
       drop(waiting);
       S.done.delete(opId);
       changed();
       return true;
+    }
+
+
+    const swap = S.done.get('swap:' + opId);
+    if (swap) {
+      S.done.delete('swap:' + opId);
+      const going = S.queue.filter(o => swap.going.includes(o.op_id) && !o.sent);
+      if (going.length === swap.going.length) going.forEach(drop);
+      else {
+        const data = S.pictures[swap.was];
+        if (data) add('photos', { person_id: swap.person_id, data }, { replaces: [swap.row] });
+        return true;
+      }
     }
     if (kept) { add('photos', kept); S.done.delete('kept:' + opId); return true; }
     if (dismiss(opId)) { changed(); return true; }
@@ -1646,6 +1696,11 @@ const KIND_KEY = keyOf(KIND), ASSUME_KEY = keyOf(ASSUME);
  
 const PLAIN = 'פגישה';
 
+
+
+const TEAM_PIC = 'team-picture-';
+const TEAM_HOLDER = { name: 'תמונת הצוות', kind: 'org' };
+
  
 const isUrl = u => /^https?:\/\/[^\s<>"'`]+$/i.test(u || '') && !/^https?:\/\/[^/?#]*@|[\u061c\u200b-\u200f\u202a-\u202e\u2066-\u2069]/i.test(u);
 const groupBy = (rows, field) => (rows || []).reduce((o, r) => { if (r[field]) (o[r[field]] = o[r[field]] || []).push(r); return o; }, {});
@@ -1690,14 +1745,19 @@ function fromStore(view, shared, link) {
   const skips = groupBy(rows('skips'), 'meeting_id');
   const fact = f => ({ id: f.id, k: f.label || '', v: f.value || '' });
 
-  const people = rows('people').map(p => {
+  const holds = p => String(p.id).startsWith(TEAM_PIC);
+  const holders = rows('people').filter(holds).map(p => p.id);
+  const pics = rows('photos').filter(r => holders.includes(r.person_id)).map(r => [r.id, r.person_id]);
+  const teamPic = { holders, rows: pics, src: pics.length && link ? link.picture(pics[pics.length - 1][0]) : '' };
+
+  const people = rows('people').filter(p => !holds(p)).map(p => {
     const photo = (photos[p.id] || []).slice(-1)[0];
     return {
       id: p.id, name: p.name || '', tag: p.tag || '', role: p.role || '', org: p.org || '',
       alias: String(p.alias || '').split(',').map(s => s.trim()).filter(Boolean), status: p.status || '', force: p.force || '',
       via: p.via || '', by: p.by_id || '', kind: p.kind || 'person', contact: p.contact || '', note: p.note || '', unnamed: !!p.unnamed,
       points: (about[p.id] || []).map(c => c.text || ''), pid: (about[p.id] || []).map(c => c.id), links: linksOf('person', p.id),
-      photoId: photo ? photo.id : '', photo: photo && link ? link.picture(photo.id) : ''
+      photoId: photo ? photo.id : '', photoRows: (photos[p.id] || []).map(r => r.id), photo: photo && link ? link.picture(photo.id) : ''
     };
   });
 
@@ -1733,7 +1793,7 @@ function fromStore(view, shared, link) {
     team: team.map(r => r.name), tid: team.map(r => r.id),
     problem: String(setting('problem')), flight: String(setting('flight') || ''),
     goal: { interviews: Number(setting('goal_interviews')) || 0, by: String(setting('goal_by') || '') },
-    people, meetings, tasks,
+    people, meetings, tasks, teamPic,
     promises: rows('promises').map(x => ({ id: x.id, side: x.side || 'us', person: x.person_id || '', meeting: x.meeting_id || '', text: x.text || '',
       when: x.when || '', date: x.date || '', owner: nameOf(x.owner_id), done: !!x.done, auto: false })),
     assumptions: rows('assumptions').map(x => ({ id: x.id, t: x.text || '', found: x.found || '', state: ASSUME[x.state] || ASSUME.open })),
@@ -1758,12 +1818,20 @@ function toRows(S) {
   const links = (list, role, parent) => (list || []).forEach(l => { if (l[0] || l[1]) put('links', l[2], { role, parent_id: parent, label: l[0], url: l[1] }); });
 
   S.team.forEach((name, i) => { if (name !== NEW) put('team', S.tid[i], { name }, { active: true, order: i + 1 }); });
+  const pic = S.teamPic;
+  if (pic) {
+    pic.holders.forEach(id => put('people', id, TEAM_HOLDER));
+    [...pic.rows].reverse().forEach(([id, holder]) => put('photos', id, { person_id: holder }, { data: pic.src }));
+  }
   real(S.people).forEach(p => {
     put('people', p.id, { name: p.name, tag: p.tag, role: p.role, org: p.org, alias: p.alias.join(', '), status: p.status, force: p.force,
       via: p.via, by_id: p.by, kind: p.kind, contact: p.contact, note: p.note, unnamed: !!p.unnamed });
     words(p.points, p.pid, 'conclusions', { person_id: p.id });
     links(p.links, 'person', p.id);
-    if (p.photoId) put('photos', p.photoId, { person_id: p.id }, { data: p.photo });
+
+
+    const rows = p.photoRows || [], under = rows.includes(p.photoId) ? [...rows].reverse() : [p.photoId];
+    if (p.photoId) under.forEach(id => put('photos', id, { person_id: p.id }, { data: p.photo }));
   });
   real(S.tasks).forEach(t => {
     put('tasks', t.id, { date: t.date, title: t.title, grade: t.grade, how: t.how, state: t.state, critical: !!t.critical, owners: ids(t.owners),
@@ -1846,10 +1914,18 @@ function diff(before, after) {
     }
     sent.set(key, Object.assign({}, e, { row: kept }));
   }
+  const face = id => (String(id).startsWith(TEAM_PIC) ? TEAM_PIC : id), left = new Set();
   for (const [key, e] of before) {
     if (after.has(key)) continue;
     if (HANGS[e.table] && PARENTS.some(k => gone.has(e.row[k]))) continue;
-    ops.push({ action: 'delete', table: e.table, id: e.id });
+    const op = { action: 'delete', table: e.table, id: e.id };
+    if (e.table === 'photos') {
+
+      const who = face(e.row.person_id), next = ops.find(o => o.action === 'add' && o.table === 'photos' && face(o.row.person_id) === who);
+      if (next) { (next.replaces || (next.replaces = [])).push(e.id); continue; }
+      if (left.has(who)) op.under = true; else left.add(who);
+    }
+    ops.push(op);
   }
   return { ops, waiting, sent };
 }
@@ -1870,7 +1946,7 @@ if (typeof module !== 'undefined') module.exports = { fromStore, toRows, diff, k
 
 function makeData(app) {
 const STORE_URL = "https://script.google.com/macros/s/AKfycbzMh1Aqdbia_EN7H40rjZK9ait5aF5a87OY3Dex2nys1OBD1C7uZQbQv00DznPPnzea/exec";
-const BUILD = "f0c15270";
+const BUILD = "42a254e6";
 
 const memory = new Map();
 let storage = { getItem: k => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
@@ -1889,7 +1965,7 @@ let addedOutside = false;
 let said = false, history_ = null, older = false, asking = false, usage_ = null, signing = false, signError = "", leaving = false, pick = null;
 
 const empty = () => ({ team: [], tid: [], problem: "", flight: "", goal: { interviews: 0, by: "" }, people: [], meetings: [], tasks: [],
-  promises: [], assumptions: [], checks: [], decisions: [], steps: [], own: [], folders: [], trash: [] });
+  promises: [], assumptions: [], checks: [], decisions: [], steps: [], own: [], folders: [], trash: [], teamPic: { holders: [], rows: [], src: "" } });
 
 function build() {
   const view = link.view();
@@ -1908,6 +1984,7 @@ function build() {
 const ADDED = { people: "add.person", promises: "add.promise", conclusions: "add.conclusion", tasks: "add.task" };
 const DONE = { checklist: 1, questions: 1, steps: 1, own_steps: 1 };
 function count(op) {
+  if (op.table === "people" && String(op.row?.id || op.id).startsWith(TEAM_PIC)) return;
   if (op.action === "delete") return link.used("delete");
   if (op.action === "add") return link.used(op.table === "meetings" ? (op.row.kind === "team" ? "add.team" : "add.meeting") : ADDED[op.table] || "add.other");
   if (op.field === "done") return link.used(op.table === "promises" ? "promise.done" : DONE[op.table] ? "check.done" : "edit.other");
@@ -1933,7 +2010,7 @@ function save(S, how = {}) {
     let id = "";
     const rows = seen[op.table] || [], i = rows.findIndex(r => r.id === (op.id || op.row?.id));
     if (op.action === "add") {
-      id = link.add(op.table, op.row, { hold, on: op.table === "meetings" ? undefined : shownEvent(op.table, op.row) });
+      id = link.add(op.table, op.row, { hold, replaces: op.replaces, on: op.table === "meetings" ? undefined : shownEvent(op.table, op.row) });
       seen[op.table] = rows.concat(Object.assign({}, op.row));
     } else if (op.action === "delete") id = link.remove(op.table, op.id, { on: shownEvent(op.table, rows[i] || { id: op.id }), shown: rows[i], hangs: HOLDS.includes(op.table) ? hiddenWith(seen, op.table, op.id) : undefined });
     else {
@@ -1944,15 +2021,18 @@ function save(S, how = {}) {
       id = link.set(op.table, op.id, op.field, value, { expect: was, on: shownEvent(op.table, rows[i] || { id: op.id }), hold });
       if (i >= 0) rows[i] = Object.assign({}, rows[i], { [op.field]: value });
     }
-    if (id && !log.includes(id)) {
+    if (id && !op.under && !log.includes(id)) {
       log.push(id);
       const field = [op.action, op.table, op.id || op.row?.id, op.field || ""].join(":");
       if (!counted.has(field)) { counted.add(field); count(op); }
     }
   }
-  if ((link.state().atRisk || !kept) && made.ops.length) link.used("fail.save");
+  
+
+  const pictures = made.ops.length > 0 && made.ops.every(op => op.table === "photos" || String(op.row?.id || op.id).startsWith(TEAM_PIC));
+  if (!pictures && (link.state().atRisk || !kept) && made.ops.length) link.used("fail.save");
   notice();
-  return !link.state().atRisk;
+  return pictures || !link.state().atRisk;
 }
 
  
@@ -2133,7 +2213,7 @@ function about(q) {
   const field = HANGS[q.table] && Object.keys(HOLDER).concat("parent_id").find(k => row[k]);
   const table = field === "parent_id" ? LINK_OF[row.role] : HOLDER[field], holder = field && (rowOf(table, row[field]) || (table === "meetings" && { id: row[field] }));
   const own = q.table !== "skips" && row !== q.mine ? nameOf(q.table, row) : "";
-  return `${KINDS_[q.table] || ""}${own ? `: ${own}` : ""}${holder ? ` · ${nameOf(table, holder)}` : ""}`;
+  return `${kindOf(q.table, q.id) || ""}${own ? `: ${own}` : ""}${holder ? ` · ${nameOf(table, holder)}` : ""}`;
 }
 function cards() {
   return link.questions().map(q => {
@@ -2201,6 +2281,8 @@ async function signIn() {
 const KINDS_ = { meetings: "פגישה", people: "אדם", tasks: "הגשה", promises: "הבטחה", assumptions: "הנחה", open_facts: "שאלה פתוחה", decisions: "החלטה", steps: "צעד",
   own_steps: "צעד שלנו", checklist: "מה נדרש", facts: "פרט", groups: "קבוצה", group_lines: "שורה", questions: "שאלה", conclusions: "מסקנה", links: "קישור",
   team: "חבר צוות", skips: "שבוע אחד" };
+ 
+const kindOf = (table, id) => (table === "people" && String(id).startsWith(TEAM_PIC) ? "תמונה" : KINDS_[table]);
 function removedRows() {
   const view = link.view();
   if (!view) return [];
@@ -2220,7 +2302,7 @@ function removedRows() {
       if (!m) continue;
       label = `${m.title || "פגישה"}, ${Number(row.date.slice(8))}.${Number(row.date.slice(5, 7))}`;
     }
-    out.push({ key, table: e.table, id: e.row_id, label: label || "בלי שם", kind: KINDS_[e.table] });
+    out.push({ key, table: e.table, id: e.row_id, label: label || "בלי שם", kind: kindOf(e.table, e.row_id) });
   }
   return out;
 }
@@ -2577,6 +2659,169 @@ function avatar(p) {
 }
 
  
+
+
+const teamPic = () => S.teamPic?.src || "";
+const TEAM_TITLE = /^(?:(?:ישיבת|ישיבה|פגישת|פגישה|סנכרון) )?ה?צוות(?: (?:שבועית|שבועי))*$|^(?:weekly )?team (?:meeting|sync)$/i;
+const teamMeeting = m => m.kind === "צוות" || (m.kind === "פגישה" && !m.people.length && TEAM_TITLE.test(String(m.title || "").replace(/[\s\-\u2013:|,()]+/g, " ").trim()));
+const teamFace = m => teamPic() && teamMeeting(m) ? `<span class="av group"><img src="${esc(teamPic())}" alt=""></span>` : "";
+const canPaste = () => !!navigator.clipboard?.read;
+const pasteBtn = (who, text = "הדבקת תמונה") => canPaste() ? `<button class="btn" data-act="pastepic:${who}">${icon("paste")} ${text}</button>` : "";
+ 
+function teamRow() {
+  const src = teamPic(), has = !!(src || S.teamPic?.rows?.length);
+  return `<div class="teampic">${src ? `<span class="av group"><img src="${esc(src)}" alt=""></span>` : `<span class="av group" aria-hidden="true">${icon("team")}</span>`}<p><b>תמונת הצוות</b><span>מופיעה בישיבות צוות</span></p>
+    <div class="chips"><button class="btn" data-act="pickpic:teampic">${icon("cam")} ${has ? "החלפה" : "הוספה"}</button>${pasteBtn("team", "הדבקה")}${has ? `<button class="btn" data-act="noteampic">הסרה</button>` : ""}</div></div>`;
+}
+ 
+function faceless() {
+  const met = [...upcoming(), ...past(), ...undated()].flatMap(m => m.people);
+  const spoken = S.people.filter(p => ["set", "spoke"].includes(status(p).k)).map(p => p.id);
+  return [...new Set([...met, ...spoken])].map(P).filter(p => p && p.kind !== "org" && !p.unnamed && !p.photo && !p.photoId);
+}
+function facelessFold() {
+  const without = faceless();
+  return without.length ? fold("faceless", `<span class="grow">בלי תמונה (${without.length})</span>`,
+    `<div class="faces">${without.map(p => `<button data-go="p:${p.id}">${avatar(p)}<span>${esc(pname(p))}</span></button>`).join("")}</div>
+     <button class="btn wide" data-act="pickpic:many">${icon("cam")} כמה תמונות יחד</button>
+     <p class="basis">שם כל קובץ כשם האדם באפליקציה.</p>`) : "";
+}
+
+
+function readPicture(file) {
+  return new Promise((done, fail) => {
+    const reader = new FileReader();
+    reader.onerror = fail;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = fail;
+      img.onload = () => {
+        const side = Math.min(img.width, img.height), c = document.createElement("canvas");
+        c.width = c.height = 240;
+        const g = c.getContext("2d");
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, 240, 240);
+        g.drawImage(img, (img.width - side) / 2, (img.height - side) * (img.height > img.width * 1.2 ? 0.25 : 0.5), side, side, 0, 0, 240, 240);
+        let data = "";
+        for (const q of [0.82, 0.65, 0.5, 0.35]) if ((data = c.toDataURL("image/jpeg", q)).length <= 40000) break;
+        done(data);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+
+function setTeamPic(data) {
+  if (data && !S.teamPic?.holders.length) { S.teamPic = { holders: ["team-picture-" + newId()], rows: [], src: "" }; save(); }
+  const mark = DATA.mark(S), holders = S.teamPic?.holders || [];
+  S.teamPic = { holders, rows: data ? [[newId(), holders[0]]] : [], src: data };
+  return mark;
+}
+ 
+function addPhoto(who, file) {
+  if (!file) return;
+  readPicture(file).then(data => {
+    document.activeElement?.blur();
+    const team = who === "team", p = team ? null : P(who);
+    if (!team && !p) return;
+    const had = team ? !!(teamPic() || S.teamPic?.rows?.length) : !!(p.photo || p.photoId);
+    let mark;
+    if (team) mark = setTeamPic(data);
+    else {
+      mark = DATA.mark(S);
+      Object.assign(p, { photo: data, photoId: newId() });
+      if (p.draft) p.touched = true;
+    }
+    DATA.used("photo.add");
+    commit(had ? "התמונה הוחלפה" : "התמונה נוספה", { mark, back: had ? "התמונה הקודמת חזרה" : "התמונה הוסרה" });
+  }, () => toast("לא הצלחתי לקרוא את התמונה"));
+}
+async function pastePicture(who) {
+  let items;
+  try { items = await navigator.clipboard.read(); } catch (e) { return toast("הדפדפן לא נתן להדביק. אפשר להוסיף מקובץ"); }
+  for (const item of items) {
+    const type = item.types.find(t => t.startsWith("image/"));
+    if (type) return addPhoto(who, await item.getType(type));
+  }
+  toast("אין תמונה בלוח. מעתיקים תמונה ואז מדביקים");
+}
+ 
+function cardPerson() {
+  const s = (parts().length > 1 ? parts().at(-1) : "").split(":");
+  const p = P(s[0] === "p" ? s[1] : s[0] === "e" && s[1] === "p" ? s[2] : "");
+  return p && p.kind !== "org" ? p : null;
+}
+document.addEventListener("paste", e => {
+  const file = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && i.type.startsWith("image/"))?.getAsFile();
+  const p = file && !DATA.gate() && cardPerson();
+  if (!p) return;
+  if (e.target.closest?.("input,textarea,[contenteditable]") && e.clipboardData.getData("text/plain")) return;
+  e.preventDefault();
+  addPhoto(p.id, file);
+});
+
+ 
+const CALL = /^https?:\/\/([a-z0-9-]+\.)*(meet\.google\.com|zoom\.us|zoom\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com)\//i;
+const callWord = m => !CALL.test(m.link || "") ? "" : /zoom\./i.test(m.link) ? "בזום" : "שיחת וידאו";
+
+
+function whoCard(m) {
+  if (m.people.length || teamMeeting(m) || !callWord(m)) return "";
+  const words = s => ` ${nameKey(String(s).normalize("NFKC").replace(/[^\p{L}\p{N}\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff"'׳״]+/gu, " "))} `;
+  const title = words(m.title);
+  const named = S.people.filter(p => p.kind !== "org" && !p.unnamed && p.name.trim().includes(" ") && title.includes(words(p.name)));
+   
+  const apart = p => [ptag(p), prole(p)].filter(Boolean).join(" · ");
+  const offers = named.map(p => {
+    const twins = named.filter(q => nameKey(q.name) === nameKey(p.name));
+    if (twins.length < 2) return [p, pname(p)];
+    return twins.every(apart) && new Set(twins.map(apart)).size === twins.length ? [p, `${pname(p)} · ${apart(p)}`] : null;
+  }).filter(Boolean);
+  return card(head("עם מי?") + `<div class="links">${offers.map(([p, text]) => `<button class="btn primary" data-act="tie:${m.id}:${p.id}">${icon("plus")} ${esc(text)}</button>`).join("")}<button class="btn" data-go="e:m:${m.id}:newname">להוסיף אדם</button></div>`);
+}
+
+
+
+let bulk = null;
+ 
+const nameKey = s => String(s || "").normalize("NFKC").replace(/[\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const fileKey = name => nameKey(nameKey(name.replace(/\.[^.]*$/, "")).replace(/ ?\(\d+\)$/, ""));
+
+
+function namedFor(key) {
+  const people = S.people.filter(p => p.kind !== "org" && !p.unnamed);
+  const hit = people.filter(p => [p.name, ...p.alias.filter(a => nameKey(a).includes(" "))].some(n => nameKey(n) === key));
+  const first = key.includes(" ") ? [] : people.filter(p => [p.name, ...p.alias].some(n => nameKey(n).split(" ")[0] === key));
+  return hit.length && first.length > 1 ? first : hit;
+}
+async function readMany(files) {
+  const rows = [];
+  for (const file of files) {
+    const data = await readPicture(file).catch(() => "");
+    const hit = namedFor(fileKey(file.name)), p = data && hit.length === 1 ? hit[0] : null;
+    const twice = !!p && rows.some(r => r.id === p.id), has = !!(p && (p.photo || p.photoId));
+    rows.push({ file: file.name, data, id: p ? p.id : "", had: has, on: !!p && !twice && !has,
+      why: !data ? "לא קובץ תמונה שאפשר לקרוא" : !p ? (hit.length ? "שני אנשים עם השם הזה" : "אין אדם בשם הזה") : twice ? "כבר יש קובץ לאדם הזה" : has ? "יש כבר תמונה. סימון יחליף" : "" });
+  }
+  if (!rows.length) return;
+  bulk = rows;
+  if (parts().at(-1) === "many") render(); else push("many");
+}
+function screenMany() {
+  if (!bulk) return null;
+  const n = bulk.filter(r => r.on).length;
+  const row = i => {
+    const r = bulk[i], p = r.id && P(r.id);
+    return `<li><div class="manyrow">${r.data ? `<span class="av group"><img src="${r.data}" alt=""></span>` : `<span class="av open" aria-hidden="true">?</span>`}<span class="main"><span class="t">${p ? esc(pname(p)) : esc(r.why)}</span><span class="s all"><bdi>${esc(r.file)}</bdi>${p && r.why ? " · " + esc(r.why) : ""}</span></span>${p ? `<button class="check" role="checkbox" aria-checked="${r.on}" aria-label="לשמור את התמונה של ${esc(pname(p))}" data-act="many:${i}"><i>${icon("check")}</i></button>` : ""}</div></li>`;
+  };
+  const order = bulk.map((r, i) => i).sort((a, b) => !!bulk[b].id - !!bulk[a].id);
+  return { title: "כמה תמונות יחד", body: card(`<ul class="rows">${order.map(row).join("")}</ul>`) +
+    `<div class="actions"><button class="btn primary" data-act="savemany"${n ? "" : " disabled"}>${n > 1 ? `שמירת ${n} תמונות` : n ? "שמירת תמונה אחת" : "לא נבחרה תמונה"}</button><button class="btn" data-act="back">ביטול</button></div>` };
+}
+
+ 
  
 const lastDay = m => (!m.time && m.endDate > m.date ? m.endDate : m.date);
 function isPast(m) {
@@ -2746,8 +2991,8 @@ function hero(skip) {
   const day = up[0].date, today = up.filter(m => m.date === day), timed = today.some(m => m.time);
   const rows = today.map(m => {
     const who = mPeople(m)[0];
-    const sub = [m.kind, ...unsaid(m), esc(m.goal || m.place || (m.kind === "צוות" ? "" : "מקום חסר"))].filter(Boolean).join(" · ");
-    return `<button class="row" data-go="${cardOf(m)}">${timed ? `<bdi class="clock">${m.time}</bdi>` : ""}${who ? avatar(who) : `<span class="av" aria-hidden="true">${m.kind === "צוות" ? icon("team") : esc(m.kind[0])}</span>`}<span class="main"><span class="t">${esc(mTitle(m))}</span><span class="s all">${sub}</span>${chips(nameless(m) ? chip("שם חסר", "miss", "help") : "", goneChip(m))}</span></button>`;
+    const sub = [m.kind, ...unsaid(m), esc(m.goal || m.place || callWord(m) || (m.kind === "צוות" ? "" : "מקום חסר"))].filter(Boolean).join(" · ");
+    return `<button class="row" data-go="${cardOf(m)}">${timed ? `<bdi class="clock">${m.time}</bdi>` : ""}${teamFace(m) || (who ? avatar(who) : `<span class="av" aria-hidden="true">${m.kind === "צוות" ? icon("team") : callWord(m) ? icon("call") : esc(m.kind[0])}</span>`)}<span class="main"><span class="t">${esc(mTitle(m))}</span><span class="s all">${sub}</span>${chips(nameless(m) ? chip("שם חסר", "miss", "help") : "", goneChip(m))}</span></button>`;
   });
   return `<section class="hero" aria-label="הקרוב ביותר"><div class="when"><h2>${rel(day)}</h2><span>${dow(day)} ${dm(day)}</span></div><ul class="rows tl">${rows.map(r => `<li>${r}</li>`).join("")}</ul></section>`;
 }
@@ -2785,6 +3030,8 @@ function pageNext() {
  
 const HOUR = 52, MIN_BLOCK = 46;
 const sunday = iso => shift(iso, -parse(iso).getDay());
+ICON.call = '<rect x="3" y="6.5" width="12" height="11" rx="2"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>';
+ICON.paste = '<path d="M9 5.5H7A1.5 1.5 0 0 0 5.5 7v12A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 17 5.5h-2M9 3.5h6v3.5H9z"/>';
 ICON.repeat = '<path d="M5 11V9.5A3.5 3.5 0 0 1 8.5 6H18M15 3l3 3-3 3M19 13v1.5a3.5 3.5 0 0 1-3.5 3.5H6M9 21l-3-3 3-3"/>';
 const KIND_LOOK = { "צוות": ["team", "team"], "ראיון": ["talk", ""], "תוכנית": ["program", "next"] };
 const short = m => {
@@ -2824,7 +3071,7 @@ function block(e, lo, hi) {
   const height = Math.max((e.to - e.from) * HOUR / 60, MIN_BLOCK), top = Math.min((e.from - lo) * HOUR / 60, (hi - lo) * HOUR / 60 - height);
   const who = mPeople(m)[0];
   const tall = height >= 84;
-  const face = who && who.photo && e.of === 1 && tall ? avatar(who) : "";
+  const face = e.of === 1 && tall ? teamFace(m) || (who && who.photo ? avatar(who) : "") : "";
   const task = m.task && A(m.task);
   const team = m.kind === "צוות" && m.title && !m.title.includes("צוות");
    
@@ -2940,7 +3187,7 @@ function pagePast() {
     const p = mPeople(m)[0];
     const sum = m.head || m.points[0] || "";
     const second = sum ? esc(sum) : needsSummary(m) ? `<span class="need">${icon("help")}חסרות מסקנות</span>` : m.files.length ? "סיכום בדרייב" : m.kind;
-    bucket.push(`<button class="row" data-go="m:${m.id}">${p ? avatar(p) : m.kind === "צוות" ? `<span class="av">${icon("team")}</span>` : `<span class="av open">${esc(m.kind[0])}</span>`}<span class="main"><span class="one"><b class="nm">${esc(mTitle(m))}</b><small>${unsaid(m).join(", ") || (p && !m.title ? esc(ptag(p)) : "")}</small></span><span class="s">${second}</span></span><span class="on">${dm(m.date)}</span></button>`);
+    bucket.push(`<button class="row" data-go="m:${m.id}">${teamFace(m) || (p ? avatar(p) : m.kind === "צוות" ? `<span class="av">${icon("team")}</span>` : callWord(m) ? `<span class="av">${icon("call")}</span>` : `<span class="av open">${esc(m.kind[0])}</span>`)}<span class="main"><span class="one"><b class="nm">${esc(mTitle(m))}</b><small>${unsaid(m).join(", ") || (p && !m.title ? esc(ptag(p)) : "")}</small></span><span class="s">${second}</span></span><span class="on">${dm(m.date)}</span></button>`);
   }
   flush();
   return `<div class="narrow">${title("עבר", `${rows.filter(m => m.kind === "ראיון" && held(m)).length} ראיונות`)}${out || '<p class="empty">עוד אין פגישות.</p>'}${card(addBtn("m", "הוספה", 'data-kind="ראיון" data-past="1"'))}</div>`;
@@ -2957,7 +3204,7 @@ function pagePeople() {
   return `${title("אנשים", S.people.length)}
     <input type="search" id="pq" placeholder="סינון לפי שם או ארגון" aria-label="סינון אנשים" value="${esc(ui.q)}">
     <div class="filters" role="group">${FILTERS.map(([k, t, fn]) => `<button class="pick" data-act="filter:${k}" aria-pressed="${ui.filter === k}"><span>${t}</span><bdi>${S.people.filter(fn).length}</bdi></button>`).join("")}</div>
-    <div id="plist">${peopleList()}</div>${card(addBtn("p"))}`;
+    ${facelessFold()}<div id="plist">${peopleList()}</div>${card(addBtn("p"))}`;
 }
  
 const complete = v => { const s = String(v || "").trim(); return !s || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s) ? s : "https://" + s; };
@@ -2985,7 +3232,7 @@ function pageMore() {
     fold("steps", `<span class="grow">הצעדים הבאים מההגשה (${S.steps.filter(s => !s.done).length})</span>`, list(S.steps.map(s => checkRow(s.done, "st:" + s.id, s.t, "e:st:" + s.id))) + addBtn("st")),
     card(head("צעדים שלנו") + list(S.own.map(s => checkRow(s.done, "own:" + s.id, s.t, "e:own:" + s.id))) + addBtn("own")),
     card(head("תיקיות בדרייב") + `<div class="links">${links(S.folders)}</div><button class="add" data-go="e:ln:f">${icon("plus")} הוספה ושינוי</button>`),
-    card(head("הצוות") + `<div class="links">${S.team.map((n, i) => `<button class="pick" data-go="e:tm:${i}">${esc(ph(n, "בלי שם"))}</button>`).join("")}</div>` + (DATA.owner() ? addBtn("tm") : "")),
+    card(head("הצוות") + `<div class="links">${S.team.map((n, i) => `<button class="pick" data-go="e:tm:${i}">${esc(ph(n, "בלי שם"))}</button>`).join("")}</div>` + teamRow() + (DATA.owner() ? addBtn("tm") : "")),
     DATA.trash() ?? (S.trash.length ? fold("trash", `<span class="grow">הוסרו לאחרונה (${S.trash.length})</span>`, list(S.trash.slice().reverse().map(e =>
       `<div class="pl"><span class="main"><span class="t">${esc(e.label)}</span><span class="s">${WHAT[e.type] || "שבוע אחד"}</span></span><button class="btn mark" data-act="restore:${e.id}" aria-label="להחזיר: ${esc(e.label)}">להחזיר</button></div>`))) : ""),
     DATA.foot(),
@@ -3017,6 +3264,8 @@ function screenPerson(p) {
       <button class="whoedit" data-go="e:p:${p.id}"><h1>${esc(pname(p))}</h1><p>${prole(p) ? esc(prole(p)) : "תפקיד חסר"}</p><span class="chips">${chip(st.on ? `${st.t} ${dm(st.on)}` : st.t, st.cls, st.ic)}</span></button></div>`,
     `<div class="actions"><button class="btn primary" data-new="${talked ? "pt" : "ppt"}" data-id="${talked ? talked.id : p.id}">+ מסקנה</button><button class="btn" data-new="pr" data-person="${p.id}">+ הבטחה</button><button class="btn" data-new="m" data-person="${p.id}">+ פגישה</button></div>`,
   ];
+   
+  if (p.kind !== "org" && !p.photo && !p.photoId) out.push(`<div class="picbar">${p.unnamed ? "" : outLink("חיפוש תמונה", "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent([pname(p), p.org].filter(Boolean).join(" ")))}${pasteBtn(p.id)}<small>או <bdi>Ctrl+V</bdi></small></div>`);
   if (p.unnamed) out.push(nameCard(p));
   if (coming.length) out.push(card(head("הפגישה הבאה") + list(coming.map(m => meetingRow(m, "", m.date ? "" : chip("טרם נקבע", "warn", "clock")))), coming.every(m => !m.date) ? "dashed" : ""));
   if (taught.length || p.points.length) {
@@ -3032,8 +3281,7 @@ function screenPerson(p) {
     (by ? `<p class="lbl">הוצע על ידי</p>${list([personRow(by)])}` : "") +
     (offered.length ? `<p class="lbl">הוצעו על ידי ${esc(pname(p))}</p>${list(offered.map(personRow))}` : "")));
   out.push(noteCard("p", p));
-  const search = p.photo || p.links.length || p.unnamed || p.kind === "org" ? "" : outLink("חיפוש תמונה", "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent([pname(p), p.org].filter(Boolean).join(" ")));
-  out.push(card(head("ברשת") + `<div class="links">${links(p.links)}${search}</div><button class="add" data-go="e:ln:p:${p.id}">${icon("plus")} הוספה ושינוי</button>`));
+  out.push(card(head("ברשת") + `<div class="links">${links(p.links)}</div><button class="add" data-go="e:ln:p:${p.id}">${icon("plus")} הוספה ושינוי</button>`));
   const rest = mine.filter(m => isPast(m) && !m.points.length);
   if (rest.length) out.push(card(head("פגישות") + list(rest.map(m => meetingRow(m))) + addBtn("m", "הוספה", `data-person="${p.id}" data-past="1"`)));
   return { title: p.kind === "org" ? "כרטיס ארגון" : "כרטיס אדם", edit: `e:p:${p.id}`, body: out.join("") };
@@ -3051,7 +3299,8 @@ function screenMeeting(m, day) {
   const done = isPast(at);
   const talk = !["תוכנית", "אירוע", "צוות"].includes(m.kind);
   const go = f => `e:m:${m.id}:${f}`;
-  const out = [`<button class="head" data-go="e:m:${m.id}"><h1>${esc(mTitle(m))}</h1><p>${esc(m.kind)}${at.date ? " · " + rel(at.date) : ""}</p></button>`];
+  const title = `<button class="head" data-go="e:m:${m.id}"><h1>${esc(mTitle(m))}</h1><p>${esc(m.kind)}${at.date ? " · " + rel(at.date) : ""}</p></button>`, face = teamFace(m);
+  const out = [face ? `<div class="headrow">${face}${title}</div>` : title, whoCard(m)];
   const cal = !!m.eventId;
    
   if (m.virtual && !m.people.length && !m.who.length && ![m.points, m.q, m.facts, m.files].some(x => x.length) && !m.note && !S.promises.some(x => x.meeting === m.id)) {
@@ -3063,7 +3312,7 @@ function screenMeeting(m, day) {
     return { title: m.kind, edit: `e:m:${m.id}`, body: out.join("") };
   }
   const fixed = (label, value, f) => cal ? `<div class="line"><span class="k">${label}</span><span class="v ${value ? "" : "none"}">${value || "אין"}</span></div>` : line(label, value, go(f));
-  out.push(card(fixed("מתי", whenText(lastDay(m) !== m.date ? m : at), "date") + fixed("מקום", esc(m.place), "place") +
+  out.push(card(fixed("מתי", whenText(lastDay(m) !== m.date ? m : at), "date") + fixed("מקום", esc(m.place) || callWord(m), "place") +
     (linkText(m) || (m.link ? `<div class="links">${outLink("פתיחת הקישור", m.link)}</div>` : "")) +
     (talk || m.kind === "צוות" ? line(m.kind === "ראיון" ? "מראיין" : "משתתפים", esc(m.who.join(", ")), go("who")) : "") +
     (talk ? line("רושם", esc(m.scribe), go("scribe")) : "") +
@@ -3198,7 +3447,10 @@ function control(at, [key, label, kind = "text", opts]) {
   if (kind === "person") return row(`<select id="${id}" data-sel="${key}"><option value="">אין</option>${options([at.obj.id]).replace(`value="${v}"`, `value="${v}" selected`)}</select>`, id);
   if (kind === "people") return row(`<div class="stack">${v.map(P).filter(Boolean).map(p => `<button class="pick out" data-unlink="${p.id}" aria-label="להוריד את ${esc(pname(p))}">${esc(pname(p))} ${icon("close")}</button>`).join("")}
       <select id="${id}" data-link><option value="">להוסיף מהרשימה</option>${options(v)}</select><input type="text" data-newperson placeholder="או שם חדש" aria-label="שם של אדם חדש"></div>`, id);
-  if (kind === "photo") return at.obj.kind === "org" ? "" : row(`<div class="chips">${v || at.obj.photoId ? `${v ? `<span class="av"><img src="${esc(v)}" alt=""></span>` : ""}<button class="btn" data-act="nophoto:${at.obj.id}">הסרת תמונה</button>` : `<label class="btn link" for="photo-input">${icon("cam")} הוספת תמונה</label><input id="photo-input" class="hide" type="file" accept="image/*" data-photo="${at.obj.id}">`}</div>`);
+  if (kind === "photo") {
+    const has = !!(v || at.obj.photoId), id = at.obj.id;
+    return at.obj.kind === "org" ? "" : row(`<div class="chips">${has ? `${v ? `<span class="av"><img src="${esc(v)}" alt=""></span>` : ""}<button class="btn" data-act="nophoto:${id}">הסרת תמונה</button>` : `<label class="btn link" for="photo-input">${icon("cam")} הוספת תמונה</label><input id="photo-input" class="hide" type="file" accept="image/*" data-photo="${id}">`}${pasteBtn(id, has ? "החלפה בהדבקה" : "הדבקת תמונה")}</div>`);
+  }
   const held = key === "link" ? refused.get(at.obj.id + ":link") : undefined;
   const text = held ?? (kind === "words" ? v.join(", ") : String(v).replaceAll(NEW, ""));
   const optional = OPTIONAL.includes(key);
@@ -3497,6 +3749,7 @@ function render(unchanged) {
   if (gate) {
     hush();
     ui.who = null;
+    bulk = null;
     const typed = $("#code")?.value || "";
     $("#tabs").innerHTML = ""; $("#main").innerHTML = gate; $("#layer").hidden = true; $("#layer").innerHTML = ""; lastKey = "";
     for (const el of [$(".top"), $("#main"), $("#tabs")]) el.inert = false;
@@ -3522,6 +3775,7 @@ function renderLayer(top) {
   else if (type === "a" && A(a)) screen = screenTask(A(a));
   else if (type === "add") screen = screenAdd(a);
   else if (type === "e") screen = screenEdit(route(top));
+  else if (type === "many") screen = screenMany();
   else if (type === "usage") screen = DATA.screen("usage");
   else if (type === "search") screen = { title: "חיפוש", body: `<div id="results">${results()}</div>` };
   const shown = !!screen, was = lastKey, closed = was && parts().length < depth;
@@ -3537,14 +3791,14 @@ function renderLayer(top) {
   const back = `<button data-act="back" aria-label="חזרה">${icon("back")}</button>`;
   const bar = type === "search"
     ? `${back}<input type="search" id="sq" placeholder="חיפוש" aria-label="חיפוש" value="${esc(ui.search)}" autocomplete="off">`
-    : `${back}<h2>${screen.title}</h2>${screen.edit ? `<button class="text" data-go="${screen.edit}">עריכה</button>` : ""}${type === "e" ? "" : `<button data-go="search" aria-label="חיפוש">${icon("search")}</button>`}`;
+    : `${back}<h2>${screen.title}</h2>${screen.edit ? `<button class="text" data-go="${screen.edit}">עריכה</button>` : ""}${type === "e" || type === "many" ? "" : `<button data-go="search" aria-label="חיפוש">${icon("search")}</button>`}`;
   layer.hidden = false;
-  layer.innerHTML = `<div class="scrim" data-act="back"></div><div class="sheet ${type === "add" || type === "search" || type === "e" ? "center" : ""} ${same ? "" : "in"}" role="dialog" aria-modal="true" aria-label="${screen.title}"><div class="sbar">${bar}</div><div class="sbody" tabindex="-1"><div class="in-wrap">${DATA.banner()}${asked}${screen.body}</div></div></div>`;
+  layer.innerHTML = `<div class="scrim" data-act="back"></div><div class="sheet ${["add", "search", "e", "many"].includes(type) ? "center" : ""} ${same ? "" : "in"}" role="dialog" aria-modal="true" aria-label="${screen.title}"><div class="sbar">${bar}</div><div class="sbody" tabindex="-1"><div class="in-wrap">${DATA.banner()}${asked}${screen.body}</div></div></div>`;
   DATA.notice();
   $(".sbody", layer).scrollTop = scroll || 0;
   if (!same) {
     const [, , , sub] = top.split(":");
-    const wanted = type === "e" ? $(["f", "multi", "one", "pick", "bool"].map(k => `[data-${k}="${sub}"],[data-${k}^="${sub}:"]`).join() + `,#f-${CSS.escape(sub || "-")}`, layer) || (route(top)?.at?.obj?.draft || route(top)?.at?.i !== undefined ? $("[data-f]", layer) : null) : null;
+    const wanted = type === "e" ? (sub === "newname" && $("[data-newperson]", layer)) || $(["f", "multi", "one", "pick", "bool"].map(k => `[data-${k}="${sub}"],[data-${k}^="${sub}:"]`).join() + `,#f-${CSS.escape(sub || "-")}`, layer) || (route(top)?.at?.obj?.draft || route(top)?.at?.i !== undefined ? $("[data-f]", layer) : null) : null;
     const to = type === "search" ? $("#sq") : wanted || opener();
     (to || $(".sbody", layer)).focus({ preventScroll: !to });
   }
@@ -3699,6 +3953,33 @@ document.addEventListener("click", e => {
   if (act === "filter") { DATA.used("filter"); ui.filter = a; return render(); }
   if (act === "state") return stand(A(a), b, before);
   if (act === "end") { r.at.obj.end = d.act.slice(4); return commit("נשמר"); }
+  if (act === "pickpic") { const input = $(`#${a}-input`); input.value = ""; return input.click(); }
+  if (act === "pastepic") return void pastePicture(a);
+  if (act === "noteampic") return commit("תמונת הצוות הוסרה", { mark: setTeamPic(""), back: "התמונה הוחזרה" });
+  if (act === "many") {
+    const r = bulk?.[+a];
+    if (!r?.id) return;
+    r.on = !r.on;
+    if (r.on) bulk.forEach(x => { if (x !== r && x.id === r.id) x.on = false; });
+    return render();
+  }
+  if (act === "savemany") {
+     
+    const picked = (bulk || []).filter(r => r.on && P(r.id) && (r.had || !(P(r.id).photo || P(r.id).photoId)));
+    picked.forEach(r => { const p = P(r.id); Object.assign(p, { photo: r.data, photoId: newId() }); if (p.draft) p.touched = true; DATA.used("photo.add"); });
+    const skipped = bulk.filter(r => !picked.includes(r)).map(r => `\u2068${r.file}\u2069`);
+    bulk = null;
+    const added = picked.length === 1 ? "נוספה תמונה אחת" : `נוספו ${picked.length} תמונות`;
+    commit(skipped.length ? `לא נשמרו: ${skipped.slice(0, 2).join(", ")}${skipped.length > 2 ? ` ועוד ${skipped.length - 2}` : ""} · ${added}` : added, { mark: before, back: "התמונות הוסרו" });
+    travels = true;
+    return void pop();
+  }
+  if (act === "tie") {
+    const m = M(a);
+    if (!m || !P(b) || m.people.includes(b)) return;
+    m.people.push(b);
+    return commit("נוסף", { mark: before, back: "הקישור לאדם בוטל" });
+  }
   if (act === "nophoto") { Object.assign(P(a), { photo: "", photoId: "" }); return commit("התמונה הוסרה", { mark: before, back: "התמונה הוחזרה" }); }
   if (act === "reset") {
     DATA.reset();
@@ -3748,7 +4029,9 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", e => {
   const el = e.target, d = el.dataset;
-  if (d.photo) return addPhoto(P(d.photo), el.files[0]);
+  if (d.photo) return addPhoto(d.photo, el.files[0]);
+  if (d.teampic !== undefined) return addPhoto("team", el.files[0]);
+  if (d.many !== undefined) return void readMany([...el.files]);
   const top = parts().at(-1) || "", r = route(top);
   if (d.sel) { r.at.obj[d.sel] = el.value; if (r.at.obj.draft) r.at.obj.touched = true; return commit("נשמר"); }
   if (d.link !== undefined && el.value) { r.at.obj.people.push(el.value); if (r.at.obj.draft) r.at.obj.touched = true; return commit("נוסף"); }
@@ -3831,29 +4114,6 @@ document.addEventListener("keydown", e => {
   if (e.key === "Enter" && e.target.matches("input[data-f]")) { e.preventDefault(); e.target.blur(); return done(); }
   if (e.key === "/" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) { e.preventDefault(); push("search"); }
 });
-function addPhoto(p, file) {
-  if (!file) return;
-  const fail = () => toast("לא הצלחתי לקרוא את התמונה");
-  const reader = new FileReader();
-  reader.onerror = fail;
-  reader.onload = () => {
-    const img = new Image();
-    img.onerror = fail;
-    img.onload = () => {
-      const side = Math.min(img.width, img.height), c = document.createElement("canvas");
-      c.width = c.height = 240;
-      c.getContext("2d").drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 240, 240);
-      p = P(p.id) || p;
-      Object.assign(p, { photo: c.toDataURL("image/jpeg", 0.82), photoId: newId() });
-      DATA.used("photo.add");
-      if (p.draft) p.touched = true;
-      commit("התמונה נוספה");
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-}
-
  
 function renamed(real) {
   const fix = text => text.split(":").map(real).join(":");
