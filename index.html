@@ -62,7 +62,7 @@ bdi{font-variant-numeric:tabular-nums}
 .top .searchbtn{flex:none}
 .logo{flex:none;width:32px;height:32px;border-radius:var(--r);background:var(--fill);color:var(--on-fill);display:grid;place-items:center}
 .logo .i{width:19px;height:19px}
-.searchbtn{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 16px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-size:15px;font-weight:500}
+.searchbtn{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:var(--r)}
 .notice{border-bottom:1px solid var(--line);color:var(--ink-3);font-size:12.5px}
 .notice .wrap{display:flex;align-items:center;min-height:32px}
 .notice p{flex:1;min-width:0;line-height:1.3}
@@ -80,18 +80,23 @@ main{padding-block:12px calc(var(--tabh) + 32px + env(safe-area-inset-bottom))}
 .fab:active,.btn:active{transform:scale(.96)}
 .fab .i{width:24px;height:24px}
 
+@media (max-width:919px){
+  .title{margin:0;gap:0}
+  .title h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .title .meta{display:none}
+  .title.keep .meta{display:block;margin:0 2px 8px}
+  .title .fab,.weeknav .fab{position:fixed;z-index:6;top:calc(8px + env(safe-area-inset-top));left:calc(max(0px,(100% - 720px) / 2) + 64px);width:44px;height:44px;margin:0}
+}
 
-.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0 12px;margin-bottom:10px;min-width:0}
+
+.card{display:block;background:var(--card);border-radius:10px;padding:0 12px;margin-bottom:12px;min-width:0}
 .card.pad{padding:12px}
-.card.next{border-inline-start:4px solid var(--accent)}
-.card.late-card{border-inline-start:4px solid var(--warn-line)}
-.card.dashed{border-style:dashed;border-color:var(--line-2)}
+.card.dashed{border:1px dashed var(--line-2)}
 .h{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
-.h h2{font-size:17px;font-weight:800}
-.h button,.more{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--accent);font-weight:700;font-size:14px;flex:none}
+.h h2{font-size:16px;font-weight:800}
+.h button,.more{min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--ink-3);font-weight:500;font-size:14px;flex:none}
 .lbl{font-size:13px;color:var(--ink-3);padding-top:8px;border-top:1px solid var(--line)}
 
-.rows>li+li>.row,.rows>li+li.pl,.rows>li+li>.pl:has(>.row),.late-card .rows>li+li>.pl{border-top:1px solid var(--line)}
 .row{display:flex;align-items:center;gap:10px;min-height:56px;width:100%;min-width:0}
 .pl{display:flex;align-items:center;gap:4px;min-width:0}
 .pl>.main{min-height:46px!important}
@@ -109,13 +114,15 @@ b.nm{font-weight:700}
 .row>.on{flex:none;font-size:14px;color:var(--ink-3)}
 
 
-.date{flex:none;align-self:center;width:52px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding-inline-end:8px;border-inline-end:1px solid var(--line-2)}
-.date b{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
-.date span{font-size:12px;color:var(--ink-2);margin-top:3px;font-weight:500}
-.date.none{color:var(--warn);border-color:transparent}
-.left{flex:none;min-width:40px;display:flex;flex-direction:column;align-items:center;line-height:1.05;color:var(--accent)}
-.left b{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
-.left small{font-size:12px;font-weight:700}
+.date{flex:none;align-self:center;width:42px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.date b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.date span{font-size:11.5px;color:var(--ink-3);margin-top:3px}
+.date.none{color:var(--ink-3)}
+.row>.date.none{display:none}
+.left{flex:none;min-width:36px;display:flex;flex-direction:column;align-items:center;line-height:1.1;color:var(--ink-2)}
+.left b{font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.left small{font-size:11.5px}
+.row>.left:has(>b:only-child){color:var(--accent)}
 .left.gone{color:var(--ink-3)}
 
 .av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--soft);color:var(--accent);overflow:hidden}
@@ -124,11 +131,11 @@ b.nm{font-weight:700}
 .av.org{border-radius:var(--r)}
 
 
-.chip{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:23px;padding:1px 7px;border-radius:4px;font-size:12.5px;font-weight:700;background:var(--tint);color:var(--ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip{flex:none;display:inline-flex;align-items:center;gap:4px;min-height:21px;border-radius:4px;font-size:12.5px;font-weight:500;color:var(--ink-3);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .chip .i{width:13px;height:13px;stroke-width:2.2}
-.chip.ok{background:var(--ok-bg);color:var(--ok)}
-.chip.warn{background:var(--warn-bg);color:var(--warn)}
-.chip.miss{background:none;color:var(--warn);border:1px dashed var(--warn-line);white-space:normal}
+.chip.ok{color:var(--ok)}
+.chip.warn{background:var(--warn-bg);color:var(--warn);padding:1px 7px;font-weight:700}
+.chip.miss{color:var(--warn);white-space:normal}
 .need{display:inline-flex;align-items:center;gap:4px;color:var(--warn);font-weight:700}
 .need .i{width:14px;height:14px}
 .card.need-card{border:1px dashed var(--warn-line)}
@@ -137,24 +144,34 @@ b.nm{font-weight:700}
 .main>.chips{margin-top:4px}
 
 
-.hero{background:var(--tint);border:1px solid var(--line);border-radius:var(--r);padding:0 12px 4px;margin-bottom:10px}
-.hero .when{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:10px 0 2px}
-.hero .when h2{font-size:22px;font-weight:800}
-.hero .when span{color:var(--ink-2);font-size:14px;font-weight:700}
-.tl>li{position:relative}
-.tl>li::before{content:"";position:absolute;inset-inline-start:3px;top:0;bottom:0;width:1px;background:var(--line-2)}
-.tl>li::after{content:"";position:absolute;inset-inline-start:0;top:calc(50% - 3.5px);width:7px;height:7px;border-radius:50%;background:var(--accent)}
-.tl>li+li>.row{border-top:0}
-.tl .row{padding-inline-start:16px}
-.tl .clock{flex:none;width:50px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;padding-inline-end:8px;border-inline-end:1px solid var(--line-2)}
+.hero{background:var(--tint);border-radius:10px;padding:0 12px 6px;margin-bottom:12px}
+.hero .when{display:flex;align-items:baseline;gap:8px;padding:12px 0 2px}
+.hero .when h2{font-size:21px;font-weight:800}
+.hero .when span{color:var(--ink-3);font-size:14px}
+.tl>li{display:flex;align-items:center;gap:6px}
+.tl>li>.row{flex:1;gap:8px}
+.tl .clock{flex:none;width:42px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.tl .av{width:36px;height:36px;font-size:13px}
+
+
+.join{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:58px;min-height:48px;padding:3px 6px;border-radius:10px;color:var(--accent);font-size:12px;font-weight:700;line-height:1.1}
+.join.live{background:var(--fill);color:var(--on-fill)}
+.join:active{transform:scale(.96)}
+.join.wide,.join.under{flex-direction:row;gap:8px;width:100%;font-size:15px;background:var(--soft)}
+.join.wide.live,.join.under.live{background:var(--fill)}
+.join.wide{margin-bottom:12px}
+.join.under{margin-bottom:8px}
+.vid{flex:none;display:grid;place-items:center;color:var(--ink-3)}
+.vid .i{width:17px;height:17px}
 
 
 .seats{padding:0 12px 4px}
+.seats .cap b{font-weight:700}
 .seats .cap{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px}
-.seats .cap b{font-size:17px;font-weight:800}
+.seats .cap b{font-size:14px}
 .seats .cap span{font-size:13px;color:var(--ink-3)}
 .seats ul{display:none}
-.seats .bar{height:8px;margin:4px 0 10px;border-radius:4px;background:var(--line);overflow:hidden}
+.seats .bar{height:4px;margin:2px 0 8px;border-radius:2px;background:var(--line);overflow:hidden}
 .seats .bar i{display:block;min-height:0;height:100%;border-radius:4px;background:var(--accent)}
 .seats li button,.seats li i{display:grid;place-items:center;width:100%;min-height:46px}
 .seats .av{width:40px;height:40px;font-size:13px}
@@ -170,12 +187,33 @@ b.nm{font-weight:700}
 .seg{display:flex;gap:8px;margin-bottom:12px}
 .seg button{min-height:46px;padding:0 18px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);text-align:center;font-weight:700;font-size:15px;color:var(--ink-2)}
 .seg.fill button{flex:1;padding:0 6px}
-.seg button[aria-pressed="true"],.filters .pick[aria-pressed="true"],.pick[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent);font-weight:800}
-.filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
-.filters .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:50px;padding:2px;line-height:1.2}
-.filters bdi{font-size:13px}
-.filters.team{grid-template-columns:repeat(auto-fit,minmax(64px,1fr))}
+.seg button[aria-pressed="true"],.pick[aria-pressed="true"]{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:800}
+.seg.tabbed{gap:4px;margin-bottom:8px}
+.seg.tabbed button{border-color:transparent;background:none}
+.seg.tabbed button[aria-pressed="true"]{border-radius:0;border-bottom:2px solid var(--accent)}
+.filters{display:flex;gap:2px;margin-bottom:8px}
+.filters .pick{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:0 4px;border-color:transparent;background:none;white-space:nowrap}
+.filters .pick[aria-pressed="true"]{background:var(--soft);border-color:transparent}
+.filters bdi{font-size:12.5px;color:var(--ink-3)}
 .pick{min-height:44px;min-width:44px;padding:0 13px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;text-align:center}
+
+.mini .row{min-height:44px}
+.mini .row>.main{min-height:44px;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+.mini .row .t{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .row .s{flex:1 0 auto;max-width:45%;font-size:13px}
+.mini .row.whole>.main{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}   
+.mini .row.whole .t,.mini .row.whole .s{max-width:100%;white-space:normal}
+.version{padding:4px 4px 12px;font-size:13px;color:var(--ink-3);text-align:center}
+.mini .row>.date{flex-direction:row;gap:0;justify-content:flex-start}
+.mini .row>.date b{font-size:15px}
+.mini .row>.date span{display:none}
+.mini .row>.date b::after{content:"." attr(data-m);font-weight:500;color:var(--ink-3)}
+
+
+.card.folded .part>summary{min-height:48px;justify-content:flex-start}
+.part>summary h2{font-size:16px;font-weight:800}
+.part>summary .n{color:var(--ink-3);font-size:14px}
+.all-open{color:var(--warn);font-size:13px;padding-top:10px}
 
 .auto{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--warn);margin:0 2px 8px;font-weight:700}
 .auto .i{width:15px;height:15px}
@@ -191,7 +229,9 @@ details[open]>summary::after{transform:rotate(-135deg)}
 .fold-body{display:block;font-size:14px;color:var(--ink-2);padding:0 0 10px}
 summary .more{border:0;justify-content:flex-start}
 
-.people{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:0 12px}
+.people{background:var(--card);border-radius:10px;padding:4px 12px}
+#plist{margin-bottom:12px}
+#pq{border-color:transparent}
 
 
 .points>li{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
@@ -219,11 +259,15 @@ input::placeholder{color:var(--ink-3)}
 #pq,#aq{margin-bottom:8px}
 #endnote{grid-column:1/-1}
 #endnote:empty{display:none}
-.btn{min-height:44px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;text-align:center;color:var(--accent)}
+.btn{min-height:44px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;text-align:center;color:var(--ink)}
 .btn.primary{background:var(--fill);border-color:var(--fill);color:var(--on-fill)}
 .btn.wide{width:100%}
-.addrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:4px 0 10px}
-.addrow .btn{padding:0 2px}
+.addrow{display:flex;flex-wrap:wrap;gap:4px 6px;padding:6px 0}
+.addrow:empty{display:none}
+.addrow:has(>:nth-child(6)) .btn{flex-basis:22%}             
+.addrow .btn{flex:1 1 auto;min-width:68px;padding:0 8px;border-color:transparent;background:var(--tint);color:var(--ink-2);font-weight:500}
+.card.adds{background:none;padding:0}
+.card.adds .addrow .btn{background:var(--card)}
 .btn .i{width:16px;height:16px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .actions .btn{flex:1 1 0;padding:0 8px;white-space:nowrap}
@@ -235,13 +279,12 @@ input::placeholder{color:var(--ink-3)}
 .links{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 10px}
 .links:empty{display:none}
 .links .btn{flex:1 1 auto}
+.links.quiet .btn{border-color:transparent;background:none;color:var(--ink-3);font-weight:500}
 
 
-.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;color:var(--accent);font-weight:700;font-size:14px;text-align:center}
+.add{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;color:var(--ink-3);font-weight:500;font-size:14px;text-align:center}
 .add .i{width:15px;height:15px}
-.rows+.add,.points+.add,.fact+.add,.line+.add,.links+.add,.linkrow+.add{border-top:1px solid var(--line)}
 .line{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding-block:4px}
-.line+.line,.rows+.line,.links+.line,.line+.lbl{border-top:1px solid var(--line)}
 .line .k{flex:none;width:92px;font-size:14px;color:var(--ink-3)}
 .line .v{flex:1;min-width:0}
 .line .v.none{color:var(--warn)}
@@ -280,22 +323,22 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
 
 .weeknav{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .weeknav b{font-size:16px;min-width:110px;text-align:center}
-.weeknav button:not(.fab){min-width:44px;min-height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.weeknav button:not(.fab){min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:var(--r)}
 .weeknav .now-btn{margin-inline-start:auto;padding:0 12px;font-weight:700;font-size:14px;color:var(--accent)}
 .daystrip{display:grid;grid-template-columns:repeat(7,1fr);margin:0 -8px 8px}
-.daystrip button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border-block:1px solid var(--line);background:var(--card);font-size:12px;color:var(--ink-3)}
+.daystrip button{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:var(--card);font-size:12px;color:var(--ink-3)}
 .daystrip button[aria-pressed="true"]{background:var(--soft);color:var(--ink)}
 .daystrip b{font-size:17px;color:var(--ink)}
 .daystrip .today b{color:var(--on-fill);background:var(--fill);border-radius:var(--r);min-width:26px;text-align:center}
 .daystrip i{display:flex;gap:2px;height:5px}
 .daystrip em{width:5px;height:5px;border-radius:50%;background:var(--accent)}
-.wk{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin-inline:-6px;touch-action:pan-y;overflow:hidden}
+.wk{background:var(--card);border-radius:10px;margin-inline:-6px;touch-action:pan-y;overflow:hidden}
 .wkgrid{display:grid;grid-template-columns:24px var(--days)}
 .wkbody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
 .wk .off{display:none}
 .hidden-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.dhead{display:flex;flex-direction:column;align-items:center;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3);line-height:1.2}
-.dhead b{font-size:15px;color:var(--ink)}
+.dhead{display:flex;justify-content:center;align-items:baseline;gap:4px;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3);line-height:1.2}
+.dhead b{font-size:13px;color:var(--ink)}
 .dhead.today{background:var(--soft)}
 .loose{display:flex;flex-direction:column;gap:2px;padding:2px;border-bottom:1px solid var(--line);border-inline-start:1px solid var(--line);min-width:0}
 .loose button{display:flex;align-items:center;gap:3px;min-height:44px;width:100%;min-width:0;font-size:12px;line-height:1.2;padding:2px 3px;border-radius:4px}
@@ -374,7 +417,7 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
 .head{margin:2px 2px 12px}
 .head .chips{margin-top:8px}
 .head p{color:var(--ink-2);margin-top:4px}
-.thead{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin:0 0 10px}
+.thead{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:10px;padding:12px;margin:0 0 10px}
 .thead h1{font-size:19px}
 .thead+.seg{margin-bottom:10px}
 .how{font-weight:700;padding-bottom:10px;overflow-wrap:anywhere}
@@ -433,9 +476,8 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
       <span class="logo"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg></span>
       <span>לוח צוות</span>
     </button>
-    <button class="searchbtn" data-go="search">
+    <button class="searchbtn" data-go="search" aria-label="חיפוש">
       <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>
-      <span>חיפוש</span>
     </button>
   </div>
 </header>
@@ -1946,7 +1988,7 @@ if (typeof module !== 'undefined') module.exports = { fromStore, toRows, diff, k
 
 function makeData(app) {
 const STORE_URL = "https://script.google.com/macros/s/AKfycbzMh1Aqdbia_EN7H40rjZK9ait5aF5a87OY3Dex2nys1OBD1C7uZQbQv00DznPPnzea/exec";
-const BUILD = "42a254e6";
+const BUILD = "2a216942";
 
 const memory = new Map();
 let storage = { getItem: k => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
@@ -2337,6 +2379,9 @@ function who(name) {
   } catch (e) {   }
   return id === "all" ? "" : team[tid.indexOf(id)] || team[tid.indexOf(link.state().me)] || "";
 }
+function chose() {
+  try { return !!storage.getItem("tb.who"); } catch (e) { return false; }
+}
 const owner = () => !!link.view()?.features.includes("usage_view");
 function foot() {
   const told = link.view()?.warnings || [];
@@ -2496,6 +2541,7 @@ return {
   flush: () => link.flush(),
   meta: () => `גרסה <bdi>${BUILD}</bdi>`,
   who,
+  chose,
   foot,
   reset() {},
   real: id => link.real(id),
@@ -2627,7 +2673,7 @@ function rel(iso) {
   return n > 0 ? `בעוד ${n} ימים` : `לפני ${-n} ימים`;
 }
 const dateBox = iso => iso
-  ? `<span class="date"><b>${parse(iso).getDate()}</b><span>${MONTH[parse(iso).getMonth()]}</span></span>`
+  ? `<span class="date"><b data-m="${parse(iso).getMonth() + 1}">${parse(iso).getDate()}</b><span>${MONTH[parse(iso).getMonth()]}</span></span>`
   : `<span class="date none" aria-label="בלי תאריך">${icon("next")}</span>`;
 const chip = (text, cls = "", ic = "") => `<span class="chip ${cls}">${ic ? icon(ic) : ""}${text}</span>`;
 const chips = (...items) => items.some(Boolean) ? `<span class="chips">${items.join("")}</span>` : "";
@@ -2762,9 +2808,40 @@ document.addEventListener("paste", e => {
   addPhoto(p.id, file);
 });
 
- 
+
+
 const CALL = /^https?:\/\/([a-z0-9-]+\.)*(meet\.google\.com|zoom\.us|zoom\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com)\//i;
-const callWord = m => !CALL.test(m.link || "") ? "" : /zoom\./i.test(m.link) ? "בזום" : "שיחת וידאו";
+const ADDRESS = /https?:\/\/[^\s<>"'`]+/gi;
+const callURL = m => [complete(m.link), m.place, m.title].flatMap(v => String(v || "").match(ADDRESS) || [])
+  .map(url => url.replace(/[.,;:!?)\]״׳\u200e\u200f]+$/, "")).find(url => CALL.test(url) && sound(url)) || "";
+const callWord = m => (!callURL(m) ? "" : /zoom\./i.test(callURL(m)) ? "בזום" : "שיחת וידאו");
+ 
+const room = m => (callURL(m) ? String(m.place || "").replace(ADDRESS, url => (CALL.test(url) ? "" : url)).replace(/^[\s,;|\-]+|[\s,;|\-]+$/g, "") : m.place || "");
+ 
+const EARLY = 15;
+const joinState = (date, from, to) => {
+  const now = daysBetween(date, todayISO()) * 1440 + nowMin();
+  return now > to ? "over" : from !== null && now >= from - EARLY ? "live" : "";
+};
+function joinBtn(m, cls = "") {
+  const url = callURL(m);
+  if (!url || !m.date) return "";
+  const from = m.time ? toMin(m.time) : null, to = m.time ? endMin(m) : daysBetween(m.date, lastDay(m)) * 1440 + 1439;
+  const state = joinState(m.date, from, to);
+  return state === "over" ? "" : `<a class="join ${state} ${cls}" data-join="${m.date},${from ?? ""},${to}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="הצטרפות לשיחה: ${esc(lead(m).name)}">${icon("call")}<span>הצטרפות</span></a>`;
+}
+ 
+function freshJoins() {
+  for (const a of document.querySelectorAll("[data-join]")) {
+    const [date, from, to] = a.dataset.join.split(",");
+    const state = joinState(date, from === "" ? null : Number(from), Number(to));
+    a.classList.toggle("live", state === "live");
+    a.hidden = state === "over";
+  }
+}
+setInterval(freshJoins, 20000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) freshJoins(); });
+
 
 
 function whoCard(m) {
@@ -2872,8 +2949,34 @@ const mPeople = m => m.people.map(P).filter(Boolean);
 const GENERAL = /^(?:(?:ראיון|פגישה|פגישת|שיחה|שיחת|ביקור|ישיבה|זום|טלפון|טלפוני|טלפונית|היכרות|וידאו|zoom|meet|meeting|call|interview|בלי שם)(?:[\s\-\u2013:|,/]+|$))+$/i;
 const general = m => !!m.eventId && mPeople(m).length > 0 && GENERAL.test((m.title || "").trim());
 const mTitle = m => (!general(m) && m.title) || mPeople(m).map(pname).join(", ") || (m.kind === "צוות" ? "פגישת צוות" : `${m.kind}, בלי שם`);
- 
-const unsaid = m => m.eventId && m.title && !general(m) ? mPeople(m).map(pname).filter(n => !m.title.includes(n.split(" ")[0])).map(esc) : [];
+
+
+const ONE_TO_ONE = ["ראיון", "שיחה", "פגישה"];
+
+
+const inTitle = full => {
+  const words = full.trim().split(/\s+/).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const letter = "\\p{L}\\p{N}\\p{M}", joint = "\\-\u05be'\u05f3\"\u05f4";
+  return new RegExp(`(?<![${letter}])(?<![${letter}][${joint}])${words.length > 1 ? "[ולבמשהכ]?" : "[לו]?"}${words.join("\\s+")}(?![${letter}])(?![${joint}][${letter}])`, "u");
+};
+function lead(m) {
+  const who = mPeople(m);
+  if (!who.length || !ONE_TO_ONE.includes(m.kind)) return { name: mTitle(m), topic: "" };
+  const name = who.map(pname).join(", ");
+  if (!m.title || general(m)) return { name, topic: "" };
+  let rest = m.title.replace(ADDRESS, " ");
+  for (const p of who) {
+    const cut = rest.replace(inTitle(pname(p)), "\u0001");
+     
+    if (cut === rest) return { name, topic: m.title, whole: true };
+    rest = cut;
+  }
+  const topic = rest.replace(/(?:^|\s)(?:עם|with)\s*\u0001/gi, " \u0001")
+    .split(/\s*(?:[\u2013\u2014|,]|\s-\s|:\s)\s*/)
+    .map(part => part.replace(/\u0001/g, "").replace(/\s+/g, " ").replace(/\s+([?!])/g, "$1").trim())
+    .filter(part => /[\p{L}\p{N}]/u.test(part)).join(" · ");
+  return { name, topic: topic === m.kind ? "" : topic };
+}
 const needsSummary = m => !m.virtual && ["ראיון", "ביקור", "פגישה", "שיחה"].includes(m.kind) && !m.points.length;
 const nameless = m => mPeople(m).some(p => p.unnamed);
 
@@ -2928,7 +3031,10 @@ function linked(text) {
  
 const noteCard = (type, item) => item.note
   ? card(`<div class="line note" data-go="e:${type}:${item.id}:note"><button class="k" data-go="e:${type}:${item.id}:note" aria-label="לערוך את ההערה">הערה</button><div class="v pre">${linked(item.note)}</div></div>`)
-  : card(`<button class="add" data-go="e:${type}:${item.id}:note">${icon("plus")} הערה</button>`);
+  : "";
+ 
+const addable = (attrs, text) => `<button class="btn" ${attrs}>${text}</button>`;
+const addCard = (buttons, more = "") => (buttons.some(Boolean) || more ? card((buttons.some(Boolean) ? `<p class="kicker">להוסיף</p><div class="addrow">${buttons.join("")}</div>` : "") + more, "adds") : "");
 const points = (items, key) =>
   `<ul class="points">${items.map((t, i) => `<li><button data-go="e:${key}:${i}">${esc(ph(t))}</button></li>`).join("")}</ul>`;
 
@@ -2937,14 +3043,25 @@ function personRow(p) {
   return `<button class="row" data-go="p:${p.id}">${avatar(p)}<span class="main"><span class="one"><b class="nm">${esc(pname(p))}</b><small>${esc(ptag(p))}</small></span></span>${chip(st.t, st.cls, st.ic)}</button>`;
 }
 const goneChip = m => (m.cal === "gone" ? chip("זז או נמחק ביומן", "warn", "help") : "");
-function meetingRow(m, found = "", tags = "") {
-  const sub = found ? esc(found) : [m.kind, ...unsaid(m), m.date ? `${dow(m.date)} ${m.time ? `<bdi>${m.time}</bdi>` : ""}` : esc(m.when)].filter(Boolean).join(" · ");
-  return `<button class="row" data-go="${cardOf(m)}">${dateBox(m.date)}<span class="main"><span class="t">${esc(mTitle(m))}</span><span class="s ${found ? "two" : ""}">${sub}</span>${chips(nameless(m) ? chip("שם חסר", "miss", "help") : "", goneChip(m), tags)}</span></button>`;
+ 
+const lacksRoom = m => !room(m) && !callURL(m) && !teamMeeting(m);
+ 
+const soonDate = iso => !!iso && daysTo(iso) <= 2 && daysTo(iso) >= 0;
+const vid = m => (callURL(m) && !isPast(m) ? `<span class="vid" role="img" aria-label="שיחת וידאו">${icon("call")}</span>` : "");
+function meetingRow(m, found = "", tags = "", about = "") {
+  const led = lead(m), own = !!about && led.name === pname(P(about));
+  const name = own ? led.topic || m.kind : led.name, topic = own ? "" : led.topic;
+  const when = m.date ? `${dow(m.date)} ${m.time ? `<bdi>${m.time}</bdi>` : ""}` : esc(m.when);
+  const whole = led.whole && !own;
+  const sub = found ? [whole ? esc(topic) : "", esc(found)].filter(Boolean).join(" · ")
+    : [when, esc(topic || (own || name === mTitle(m) ? "" : m.kind))].filter(Boolean).join(" · ");
+  return `<button class="row ${whole ? "whole" : ""}" data-go="${cardOf(m)}">${dateBox(m.date)}<span class="main"><span class="t">${esc(name)}</span><span class="s ${found ? "two" : ""}">${sub}</span>${chips(nameless(m) && soonDate(m.date) ? chip("שם חסר", "miss", "help") : "", goneChip(m), tags)}</span>${vid(m)}</button>`;
 }
-function promiseRow(x, withPerson = true, side = false, edit = false) {
+ 
+function promiseRow(x, withPerson = true, side = false, edit = false, quiet = false) {
   const p = x.person && P(x.person);
   const them = withPerson && p ? esc(pname(p)) : "", us = esc(x.owner);
-  const [owes, other] = x.side === "us" ? [us ? `<b>${us}</b>` : x.done ? "" : NOBODY, them] : [them && `<b>${them}</b>`, us];
+  const [owes, other] = x.side === "us" ? [us ? `<b>${us}</b>` : x.done || (quiet && !pressing(x)) ? "" : NOBODY, them] : [them && `<b>${them}</b>`, us];
   const sub = [side ? (x.side === "us" ? "שלנו" : "הבטיחו לנו") : "", owes, other, x.date ? dm(x.date) : esc(x.when)].filter(Boolean).join(" · ");
   const target = edit ? `e:pr:${x.id}` : p ? `p:${p.id}` : M(x.meeting) ? `m:${x.meeting}` : `e:pr:${x.id}`;
   return `<div class="pl ${x.done ? "done" : ""}">${tick(x.done, "pr:" + x.id, x.text)}<button class="main" data-go="${target}"><span class="t">${esc(ph(x.text))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${late(x) ? chips(lateChip(x)) : ""}</button></div>`;
@@ -2953,7 +3070,12 @@ function promiseRow(x, withPerson = true, side = false, edit = false) {
 const late = x => !!x.date && !x.done && x.state !== "done" && daysTo(x.date) < 0;
 const lateChip = x => { const n = -daysTo(x.date); return chip(`באיחור ${n === 1 ? "יום" : n === 2 ? "יומיים" : n + " ימים"}`, "warn", "alert"); };
  
-const nearest = (a, b) => (a.date || "9999").localeCompare(b.date || "9999");
+const dueSoon = x => !!x.date && !x.done && x.state !== "done" && daysTo(x.date) >= 0 && daysTo(x.date) <= 1;
+ 
+const pressing = x => !!x.date && !x.done && x.state !== "done" && daysTo(x.date) <= 7;
+const unowned = x => (x.owners ? !x.owners.length : x.side === "us" && !x.owner);
+ 
+const nearest = (a, b) => (a.date || "9999").localeCompare(b.date || "9999") || (late(b) && unowned(b) ? 1 : 0) - (late(a) && unowned(a) ? 1 : 0);
 const NOBODY = '<span class="nobody">בלי אחראי</span>';
 const everyone = names => S.team.length > 1 && S.team.every(n => names.includes(n));
 const whose = names => names.length ? `<b>${everyone(names) ? "כולם" : esc(names.join(", "))}</b>` : NOBODY;
@@ -2964,13 +3086,17 @@ const missChip = t => t.miss ? chip(esc(t.miss), "miss", "help") : "";
 const left = t => { const n = daysTo(t.date); return n > 1 ? `עוד ${n} ימים` : rel(t.date); };
 const eventOf = t => S.meetings.find(m => m.task === t.id && m.date === t.date);
 const eventLine = t => { const m = eventOf(t); return m ? `${esc(mTitle(m))}${m.time ? ` <bdi>${m.time}</bdi>` : ""}` : ""; };
-function taskRow(t, how = false, bare = false) {
-  const gate = t.critical && !late(t) && t.state !== "done" ? chip("תנאי להמשך", "warn", "flag") : "";
-  return `<button class="row" data-go="a:${t.id}">${dateBox(t.date)}<span class="main"><span class="t">${esc(ph(t.title, "בלי שם"))}</span><span class="s">${[whose(t.owners), eventLine(t), esc(t.grade)].filter(Boolean).join(" · ")}</span>${how ? `<span class="s all">${esc(t.how)}</span>` : ""}${chips(stateChip(t), how ? missChip(t) : "", gate)}</span>${bare || !t.date ? "" : daysCol(t.date)}</button>`;
+ 
+function taskRow(t, quiet = false, bare = false) {
+  const close = !!t.date && daysTo(t.date) <= 14;
+  const gate = t.critical && close && !late(t) && t.state !== "done" ? chip("תנאי להמשך", "warn", "flag") : "";
+  const who = t.owners.length || !quiet || pressing(t) ? whose(t.owners) : "";
+  const sub = [who, eventLine(t)].filter(Boolean).join(" · ");
+  return `<button class="row" data-go="a:${t.id}">${dateBox(t.date)}<span class="main"><span class="t">${esc(ph(t.title, "בלי שם"))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${chips(stateChip(t), gate)}</span>${bare || !close ? "" : daysCol(t.date)}</button>`;
 }
  
-const taskLine = t => late(t)
-  ? `<div class="pl">${taskRow(t, false, true)}<button class="btn mark" data-set="sent:${t.id}" aria-label="לסמן שהוגש: ${esc(t.title)}">${icon("check")} הוגש</button></div>` : taskRow(t);
+const taskLine = (t, quiet = false) => late(t)
+  ? `<div class="pl">${taskRow(t, quiet, true)}<button class="btn mark" data-set="sent:${t.id}" aria-label="לסמן שהוגש: ${esc(t.title)}">${icon("check")} הוגש</button></div>` : taskRow(t, quiet);
 const openTasks = () => S.tasks.filter(t => t.state !== "done").sort(nearest);
 const sentTasks = () => S.tasks.filter(t => t.state === "done").sort((a, b) => nearest(b, a));
 const openPromises = side => S.promises.filter(x => x.side === side && !x.done).sort(nearest);
@@ -2988,42 +3114,73 @@ function seats() {
 function hero(skip) {
   const up = upcoming().filter(m => m !== skip);
   if (!up.length) return `<section class="hero"><div class="when"><h2>אין פגישה</h2></div><p class="empty">מוסיפים בכפתור הפלוס.</p></section>`;
-  const day = up[0].date, today = up.filter(m => m.date === day), timed = today.some(m => m.time);
+  const day = up[0].date, today = up.filter(m => m.date === day), timed = today.some(m => m.time), near = daysTo(day) <= 1;
   const rows = today.map(m => {
-    const who = mPeople(m)[0];
-    const sub = [m.kind, ...unsaid(m), esc(m.goal || m.place || callWord(m) || (m.kind === "צוות" ? "" : "מקום חסר"))].filter(Boolean).join(" · ");
-    return `<button class="row" data-go="${cardOf(m)}">${timed ? `<bdi class="clock">${m.time}</bdi>` : ""}${teamFace(m) || (who ? avatar(who) : `<span class="av" aria-hidden="true">${m.kind === "צוות" ? icon("team") : callWord(m) ? icon("call") : esc(m.kind[0])}</span>`)}<span class="main"><span class="t">${esc(mTitle(m))}</span><span class="s all">${sub}</span>${chips(nameless(m) ? chip("שם חסר", "miss", "help") : "", goneChip(m))}</span></button>`;
+    const who = mPeople(m)[0], { name, topic } = lead(m), face = teamFace(m);
+     
+    const where = m.goal || room(m) || (near && lacksRoom(m) ? null : "");
+    const sub = [esc(topic), where === null ? '<span class="nobody">מקום חסר</span>' : esc(where)].filter(Boolean).join(" · ");
+    const pic = face || (who ? avatar(who) : `<span class="av" aria-hidden="true">${m.kind === "צוות" ? icon("team") : callURL(m) ? icon("call") : esc(m.kind[0])}</span>`);
+    return `<button class="row" data-go="${cardOf(m)}">${timed ? `<bdi class="clock">${m.time}</bdi>` : ""}${pic}<span class="main"><span class="t">${esc(name)}</span>${sub ? `<span class="s two">${sub}</span>` : ""}${chips(nameless(m) && near ? chip("שם חסר", "miss", "help") : "", goneChip(m))}</span></button>${joinBtn(m)}`;
   });
   return `<section class="hero" aria-label="הקרוב ביותר"><div class="when"><h2>${rel(day)}</h2><span>${dow(day)} ${dm(day)}</span></div><ul class="rows tl">${rows.map(r => `<li>${r}</li>`).join("")}</ul></section>`;
 }
-const title = (name, meta = "") => `<div class="title"><h1>${name}</h1>${meta ? `<span class="meta">${meta}</span>` : ""}<button class="fab" data-go="add" aria-label="הוספה">${icon("plus")}</button></div>`;
+
+
+const title = (name, meta = "", keep = false) => `<div class="title ${keep ? "keep" : ""}"><h1>${name}</h1>${meta ? `<span class="meta">${meta}</span>` : ""}<button class="fab" data-go="add" aria-label="הוספה">${icon("plus")}</button></div>`;
+ 
+const part = (key, name, count, inner, tags = "") =>
+  card(fold(key, `<h2>${name}</h2><bdi class="n">${count}</bdi><span class="grow"></span>${tags}`, inner, "part"), "folded");
+ 
+function nextRow(t) {
+  const who = t.owners.length ? whose(t.owners) : pressing(t) ? NOBODY : "";
+  const gate = t.critical && t.state !== "done" ? chip("תנאי להמשך", "warn", "flag") : "";
+  const sub = [eventLine(t), who].filter(Boolean).join(" · ");
+  return `<button class="row" data-go="a:${t.id}">${dateBox(t.date)}<span class="main"><span class="t">${esc(ph(t.title, "בלי שם"))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${chips(stateChip(t), missChip(t), gate)}</span>${daysCol(t.date)}</button>`;
+}
 function pageNext() {
   const next = openTasks().find(t => t.date && !late(t));
   const joined = next && eventOf(next);
   const up = upcoming().filter(m => m !== joined), day = up[0]?.date;
   const later = up.filter(m => m.date !== day);
+   
+  const open_ = Math.max(3, later.filter(m => daysTo(m.date) <= 1).length);
   const asks = past().filter(m => needsSummary(m) && daysTo(m.date) >= -2);
-  const ours = openPromises("us"), mine = ours.filter(x => !late(x));
-  const over = [...openTasks().filter(late).map(t => [t, taskLine(t)]), ...ours.filter(late).map(x => [x, promiseRow(x)])].sort((a, b) => nearest(a[0], b[0])).map(x => x[1]);
+  const ours = openPromises("us"), mine = ours.filter(x => !late(x) && !dueSoon(x)), said = ours.filter(dueSoon);
+  const overdue = [...openTasks().filter(late).map(t => [t, taskLine(t, true)]), ...ours.filter(late).map(x => [x, promiseRow(x, true, false, false, true)])]
+    .sort((a, b) => nearest(a[0], b[0]));
+  const over = overdue.map(x => x[1]), nobody = overdue.slice(3).filter(x => unowned(x[0])).length;
   const nod = undated().filter(m => m.kind !== "אירוע");
   const someday = undated().filter(m => m.kind === "אירוע");
   const soon = next && daysTo(next.date) <= 3;
-  const rest = [...later.slice(3), ...someday];
-  const due = next ? card(head("ההגשה הבאה", `<button data-act="tasks:subs">כל ההגשות</button>`) + list([taskRow(next, true)]), "next") : "";
+  const rest = [...later.slice(open_), ...someday];
+  const all = `<button data-act="tasks:subs">כל ההגשות</button>`;
+   
+  const handIn = t => { const at = eventOf(t); return nextRow(t) + (at && daysTo(t.date) <= 1 ? joinBtn(nextOf(at), "under") : ""); };
+  const nextPart = next ? list([next, ...openTasks().filter(t => t !== next && dueSoon(t))].map(handIn)) : "";
+  const promised = said.length ? `<p class="kicker">הבטחנו</p>` + list(said.map(x => promiseRow(x, true, false, false, true))) : "";
+  const lateList = over.length ? `<div class="late-card">${list(over.slice(0, 3))}${over.length > 3 ? fold("over", `<span class="more grow">עוד ${over.length - 3} באיחור${nobody ? ` · <span class="nobody">${nobody} בלי אחראי</span>` : ""}</span>`, list(over.slice(3)), "") : ""}</div>` : "";
+  const due = next ? card(head("ההגשה הבאה", all) + nextPart, "next") : "";
+   
+  const now = over.length || soon || said.length
+    ? card(head(over.length && (soon || said.length) ? "להגיש" : over.length ? "באיחור" : soon ? "ההגשה הבאה" : "להיום ולמחר", all) + lateList + (soon ? nextPart : "") + promised, "to-hand") : "";
+  const lateSaid = ours.filter(late).length, loose = mine.filter(x => unowned(x) && pressing(x)).length;
   const flight = S.flight || M("flight")?.date, fly = flight ? daysTo(flight) : -1;
   const colA = [
-    over.length ? card(head("באיחור") + list(over.slice(0, 4)) + (over.length > 4 ? fold("over", `<span class="more grow">עוד ${over.length - 4} באיחור</span>`, list(over.slice(4)), "") : ""), "late-card") : "",
-    soon ? due : "",
-    hero(joined),
+    now,
+    hero(joined && soon ? joined : undefined),
     asks.length ? card(head("איך היה?") + list(asks.map(m => meetingRow(m)))) : "",
     soon ? "" : due,
     seats(),
   ].join("");
   const colB = [
-    card(head("צריך לקבוע תאריך", fly >= 0 && fly <= 45 ? chip(`טיסה ${dm(flight)}`, "warn", "clock") : "") + (nod.length ? list(nod.map(m => meetingRow(m))) : "") + addBtn("m", "הוספה", 'data-kind="פגישה"')),
-    card(head("הבטחנו, ופתוח", ours.length ? `<button data-act="tasks:promises">כל ${ours.length}</button>` : "") + (mine.length ? list(mine.slice(0, 3).map(x => promiseRow(x))) : "") + addBtn("pr")),
-    card(head("בהמשך") + (later.length ? list(later.slice(0, 3).map(m => meetingRow(m))) : "") +
-      (rest.length ? fold("later", `<span class="more grow">עוד ${rest.length} בלוח</span>`, list(rest.map(m => meetingRow(m))), "") : "") + addBtn("m", "הוספה", `data-kind="פגישה" data-d="${todayISO()}"`)),
+    card(head("בהמשך") + (later.length ? list(later.slice(0, open_).map(m => meetingRow(m))) : "") +
+      (rest.length ? fold("later", `<span class="more grow">עוד ${rest.length} בלוח</span>`, list(rest.map(m => meetingRow(m))), "") : "") + addBtn("m", "הוספה", `data-kind="פגישה" data-d="${todayISO()}"`), "mini"),
+    part("nod", "צריך לקבוע תאריך", nod.length, (nod.length ? list(nod.map(m => meetingRow(m))) : "") + addBtn("m", "הוספה", 'data-kind="פגישה"'),
+      fly >= 0 && fly <= 45 ? chip(`טיסה ${dm(flight)}`, "warn", "clock") : ""),
+    part("promised", "הבטחנו, ופתוח", ours.length, (mine.length ? list(mine.slice(0, 3).map(x => promiseRow(x, true, false, false, true))) : "") +
+      (ours.length ? `<button class="more" data-act="tasks:promises">כל ${ours.length}</button>` : "") + addBtn("pr"),
+      (lateSaid ? chip(`${lateSaid} באיחור`, "warn", "alert") : "") + (loose ? `<span class="nobody">${loose} בלי אחראי</span>` : "")),
   ].join("");
   return `${title("קרובות")}<div class="cols"><div>${colA}</div><div>${colB}</div></div>`;
 }
@@ -3034,12 +3191,11 @@ ICON.call = '<rect x="3" y="6.5" width="12" height="11" rx="2"/><path d="m15 10.
 ICON.paste = '<path d="M9 5.5H7A1.5 1.5 0 0 0 5.5 7v12A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V7A1.5 1.5 0 0 0 17 5.5h-2M9 3.5h6v3.5H9z"/>';
 ICON.repeat = '<path d="M5 11V9.5A3.5 3.5 0 0 1 8.5 6H18M15 3l3 3-3 3M19 13v1.5a3.5 3.5 0 0 1-3.5 3.5H6M9 21l-3-3 3-3"/>';
 const KIND_LOOK = { "צוות": ["team", "team"], "ראיון": ["talk", ""], "תוכנית": ["program", "next"] };
+ 
 const short = m => {
   const who = mPeople(m);
-  const first = () => (who[0].unnamed ? pname(who[0]) : pname(who[0]).split(" ")[0]);
-  if (who.length === 1 && unsaid(m).length) return `${first()} · ${m.title}`;
-  if ((m.title && !general(m)) || who.length !== 1) return mTitle(m);
-  return first();
+  if (!who.length || (!ONE_TO_ONE.includes(m.kind) && m.title && !general(m)) || lead(m).whole) return mTitle(m);
+  return who.map(p => (p.unnamed ? pname(p) : pname(p).split(" ")[0])).join(", ");
 };
 function lanes(events) {
   const out = [];
@@ -3076,10 +3232,11 @@ function block(e, lo, hi) {
   const team = m.kind === "צוות" && m.title && !m.title.includes("צוות");
    
   const gone = m.cal === "gone";
-  const signs = `${gone ? icon("help") : ""}${task ? icon("flag") : ""}${m.repeat ? icon("repeat") : ""}`;
-  const label = [m.time, short(m), m.kind, gone ? "זז או נמחק ביומן" : "", task ? "הגשה" : "", m.repeat ? "כל שבוע" : ""].filter(Boolean).join(", ");
+  const call = callURL(m) && !isPast(m);
+  const signs = `${gone ? icon("help") : ""}${call ? icon("call") : ""}${task ? icon("flag") : ""}${m.repeat ? icon("repeat") : ""}`;
+  const label = [m.time, short(m), m.kind, call ? "שיחת וידאו" : "", gone ? "זז או נמחק ביומן" : "", task ? "הגשה" : "", m.repeat ? "כל שבוע" : ""].filter(Boolean).join(", ");
   return `<button class="ev ${look} ${tall ? "tall" : ""}" data-go="${cardOf(m)}" aria-label="${esc(label)}" style="top:${top}px;height:${height - 2}px;inset-inline-start:${e.lane * 100 / e.of}%;width:${100 / e.of}%">
-    <span class="at">${ic ? icon(ic) : ""}<bdi>${m.time}</bdi>${tall ? "" : signs}</span><b>${esc(short(m))}</b>${tall ? `${gone ? `<small>${icon("help")}זז ביומן</small>` : ""}${team ? "<small>צוות</small>" : ""}${task ? `<small>${icon("flag")}הגשה</small>` : ""}${m.repeat ? `<small>${icon("repeat")}כל שבוע</small>` : ""}${face}` : ""}</button>`;
+    <span class="at">${ic ? icon(ic) : ""}<bdi>${m.time}</bdi>${tall ? (call ? icon("call") : "") : signs}</span><b>${esc(short(m))}</b>${tall ? `${gone ? `<small>${icon("help")}זז ביומן</small>` : ""}${team ? "<small>צוות</small>" : ""}${task ? `<small>${icon("flag")}הגשה</small>` : ""}${m.repeat ? `<small>${icon("repeat")}כל שבוע</small>` : ""}${face}` : ""}</button>`;
 }
 function pageWeek() {
   const today = todayISO(), days = weekDays();
@@ -3091,7 +3248,7 @@ function pageWeek() {
   const off = d => (shownDay(d.i) ? "" : " off") + (d.iso === today ? " today" : "");
   const strip = `<div class="daystrip" role="group" aria-label="ימי השבוע">${days.map(d => `<button data-act="day:${d.i}" aria-pressed="${shownDay(d.i)}" class="${d.iso === today ? "today" : ""}" aria-label="${DOW[d.i]} ${parse(d.iso).getDate()}">
     <span>${DOW[d.i]}</span><b>${parse(d.iso).getDate()}</b><i>${"<em></em>".repeat(Math.min(d.count + d.due.length, 3))}</i></button>`).join("")}</div>`;
-  const heads = days.map(d => `<div class="dhead${off(d)}"><span>${DOW[d.i] === "שבת" ? "שבת" : "יום " + DOW[d.i]}</span><b>${dm(d.iso)}</b></div>`).join("");
+  const heads = days.map(d => `<div class="dhead${off(d)}"><span>${DOW[d.i]}</span><b>${dm(d.iso)}</b></div>`).join("");
   const loose = days.some(d => d.loose.length || d.due.length)
     ? `<div></div>` + days.map(d => `<div class="loose${off(d)}">${d.loose.map(m => `<button class="nohour" data-go="${cardOf(m)}"${m.cal === "gone" ? ` aria-label="${esc(short(m))}, זז או נמחק ביומן"` : ""}>${m.cal === "gone" ? icon("help") : ""}<span>${esc(short(m))}</span></button>`).join("")}${d.due.map(t => `<button class="due ${late(t) ? "late" : ""}" data-go="a:${t.id}">${icon(late(t) ? "alert" : "flag")}<span>${esc(t.title)}</span></button>`).join("")}</div>`).join("") : "";
   const axis = `<div class="axis">${Array.from({ length: hi - lo }, (_, h) => `<span style="top:${h * HOUR}px">${pad(lo + h)}</span>`).join("")}</div>`;
@@ -3155,25 +3312,35 @@ function gcal(m) {
 const seg = (act, items, on, cls = "") => `<div class="seg ${cls}" role="group">${items.map(([k, t]) => `<button data-act="${act}:${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
  
 function pageTasks() {
-  if (ui.who !== "" && !S.team.includes(ui.who)) ui.who = DATA.who();
-  const has = who => x => !who || (x.owners || [x.owner]).includes(who), his = has(ui.who);
+  if (ui.who !== "" && !S.team.includes(ui.who)) ui.who = ui.picked === "" || S.team.includes(ui.picked) ? ui.picked : DATA.who();
+  const has = who => x => !who || (x.owners || [x.owner]).includes(who);
   const tasks = openTasks(), us = openPromises("us"), them = openPromises("them"), every = [...tasks, ...us, ...them];
+   
+  if (ui.who && !DATA.chose?.() && ui.picked === undefined && !every.some(has(ui.who)) && !sentTasks().some(has(ui.who))) ui.who = "";
+  const his = has(ui.who);
   const count = (items, test = his) => items.filter(test).length;
   const first = n => { const f = n.split(" ")[0]; return S.team.filter(x => x.split(" ")[0] === f).length > 1 ? n : f; };
   const who = S.team.filter(n => !blank(n)), preset = ui.who ? `data-who="${esc(ui.who)}"` : "";
   const whose_ = ui.who ? ` של ${esc(first(ui.who))}` : "";
    
-  const loose = items => { const n = ui.who ? items.filter(x => !(x.owners || [x.owner]).some(Boolean)).length : 0; return n ? `<button class="more" data-act="loose">עוד ${n} בלי אחראי</button>` : ""; };
+  const loose = items => {
+    const free = ui.who ? items.filter(x => !(x.owners || [x.owner]).some(Boolean)) : [], behind = free.filter(late).length;
+    return free.length ? `<button class="more" data-act="loose">עוד ${free.length} בלי אחראי${behind ? ` · ${behind} באיחור` : ""}</button>` : "";
+  };
+   
+  const nobodys = items => items.length > 2 && items.every(x => !(x.owners || [x.owner]).some(Boolean));
+  const once_ = '<p class="all-open">לאף אחת מאלה עוד אין אחראי</p>';
   let body = who.length > 1 ? `<div class="filters team" role="group" aria-label="של מי">${["", ...who].map(n => `<button class="pick" data-act="who:${esc(n)}" aria-pressed="${n === ui.who}"${n ? ` aria-label="${esc(n)}, ${count(every, has(n))}"` : ""}><span>${n ? esc(first(n)) : "הכול"}</span><bdi>${count(every, has(n))}</bdi></button>`).join("")}</div>` : "";
-  body += seg("tasks", [["subs", `הגשות ${count(tasks)}`], ["promises", `הבטחות ${count(us) + count(them)}`]], ui.tasks);
+  body += seg("tasks", [["subs", `הגשות ${count(tasks)}`], ["promises", `הבטחות ${count(us) + count(them)}`]], ui.tasks, "tabbed");
   if (ui.tasks === "subs") {
-    const now = tasks.filter(his), sent = sentTasks().filter(his);
-    body += card((now.length ? list(now.map(taskLine)) : `<p class="empty">אין הגשות פתוחות${whose_}.</p>`) + loose(tasks) + addBtn("t", "הוספה", preset));
-    if (sent.length) body += fold("oldtasks", `<span class="grow">הוגשו (${sent.length})</span>`, list(sent.map(t => taskRow(t))));
+    const now = tasks.filter(his), sent = sentTasks().filter(his), none = nobodys(now);
+    body += card((now.length ? (none ? once_ : "") + list(now.map(t => taskLine(t, none))) : `<p class="empty">אין הגשות פתוחות${whose_}.</p>`) + loose(tasks) + addBtn("t", "הוספה", preset));
+    if (sent.length) body += fold("oldtasks", `<span class="grow">הוגשו (${sent.length})</span>`, list(sent.map(t => taskRow(t, true))));
   } else {
     const items = [...(ui.side === "us" ? us : them), ...S.promises.filter(x => x.side === ui.side && x.done)].filter(his);
+    const none = ui.side === "us" && nobodys(items.filter(x => !x.done));
     body += seg("side", [["us", `שלנו ${count(us)}`], ["them", `הבטיחו לנו ${count(them)}`]], ui.side);
-    body += card((items.length ? list(items.map(x => promiseRow(x))) : `<p class="empty">אין הבטחות${whose_}.</p>`) + loose(ui.side === "us" ? us : them) + addBtn("pr", "הוספה", `data-side="${ui.side}" ${preset}`));
+    body += card((items.length ? (none ? once_ : "") + list(items.map(x => promiseRow(x, true, false, false, none))) : `<p class="empty">אין הבטחות${whose_}.</p>`) + loose(ui.side === "us" ? us : them) + addBtn("pr", "הוספה", `data-side="${ui.side}" ${preset}`));
   }
   return `<div class="narrow">${title("לעשות")}${body}</div>`;
 }
@@ -3186,8 +3353,9 @@ function pagePast() {
     if (label !== month) { flush(); month = label; }
     const p = mPeople(m)[0];
     const sum = m.head || m.points[0] || "";
-    const second = sum ? esc(sum) : needsSummary(m) ? `<span class="need">${icon("help")}חסרות מסקנות</span>` : m.files.length ? "סיכום בדרייב" : m.kind;
-    bucket.push(`<button class="row" data-go="m:${m.id}">${teamFace(m) || (p ? avatar(p) : m.kind === "צוות" ? `<span class="av">${icon("team")}</span>` : callWord(m) ? `<span class="av">${icon("call")}</span>` : `<span class="av open">${esc(m.kind[0])}</span>`)}<span class="main"><span class="one"><b class="nm">${esc(mTitle(m))}</b><small>${unsaid(m).join(", ") || (p && !m.title ? esc(ptag(p)) : "")}</small></span><span class="s">${second}</span></span><span class="on">${dm(m.date)}</span></button>`);
+    const { name, topic, whole } = lead(m);
+    const second = sum ? esc(sum) : needsSummary(m) ? `<span class="need">${icon("help")}חסרות מסקנות</span>` : m.files.length ? "סיכום בדרייב" : esc((whole ? "" : topic) || (teamMeeting(m) || m.kind === "צוות" || p ? "" : m.kind));
+    bucket.push(`<button class="row" data-go="m:${m.id}">${teamFace(m) || (p ? avatar(p) : m.kind === "צוות" ? `<span class="av">${icon("team")}</span>` : callWord(m) ? `<span class="av">${icon("call")}</span>` : `<span class="av open">${esc(m.kind[0])}</span>`)}<span class="main"><span class="one"><b class="nm">${esc(name)}</b></span>${whole ? `<span class="s">${esc(topic)}</span>` : ""}${second ? `<span class="s">${second}</span>` : ""}</span><span class="on">${dm(m.date)}</span></button>`);
   }
   flush();
   return `<div class="narrow">${title("עבר", `${rows.filter(m => m.kind === "ראיון" && held(m)).length} ראיונות`)}${out || '<p class="empty">עוד אין פגישות.</p>'}${card(addBtn("m", "הוספה", 'data-kind="ראיון" data-past="1"'))}</div>`;
@@ -3204,7 +3372,7 @@ function pagePeople() {
   return `${title("אנשים", S.people.length)}
     <input type="search" id="pq" placeholder="סינון לפי שם או ארגון" aria-label="סינון אנשים" value="${esc(ui.q)}">
     <div class="filters" role="group">${FILTERS.map(([k, t, fn]) => `<button class="pick" data-act="filter:${k}" aria-pressed="${ui.filter === k}"><span>${t}</span><bdi>${S.people.filter(fn).length}</bdi></button>`).join("")}</div>
-    ${facelessFold()}<div id="plist">${peopleList()}</div>${card(addBtn("p"))}`;
+    <div id="plist">${peopleList()}</div>${card(addBtn("p"))}${facelessFold()}`;
 }
  
 const complete = v => { const s = String(v || "").trim(); return !s || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(s) ? s : "https://" + s; };
@@ -3223,26 +3391,27 @@ const STATES_OF = { "פתוחה": ["", "help"], "התחדדה": ["ok", "ok"], "�
 function pageMore() {
   const edit = (go, html) => `<button class="edit-body" data-go="${go}">${html}</button>`;
   const colA = [
-    card(`<p class="kicker top-gap">הגדרת הבעיה, כפי שהוגשה</p>` + problemBody() + `<button class="add" data-go="e:prob">${icon("plus")} שינוי</button>`, "problem"),
-    card(head("הנחות") + list(S.assumptions.map(a => fold("as" + a.id, `<span class="grow">${esc(ph(a.t))}</span>${chip(esc(a.state), ...(STATES_OF[a.state] || ["", "help"]))}`, edit("e:as:" + a.id, esc(a.found) || "חסר"), ""))) + addBtn("as")),
-    card(head("שאלות פתוחות") + list(S.checks.map(c => `<button class="row" data-go="e:ck:${c.id}"><span class="main"><span class="t">${esc(ph(c.t))}</span><span class="fold-body">${esc(c.d)}</span></span></button>`)) + addBtn("ck")),
+    card(`<p class="kicker top-gap">הגדרת הבעיה, כפי שהוגשה</p>` + problemBody(), "problem"),
+    part("p-as", "הנחות", S.assumptions.length, list(S.assumptions.map(a => fold("as" + a.id, `<span class="grow">${esc(ph(a.t))}</span>${chip(esc(a.state), ...(STATES_OF[a.state] || ["", "help"]))}`, edit("e:as:" + a.id, esc(a.found) || "חסר"), ""))) + addBtn("as")),
+    part("p-ck", "שאלות פתוחות", S.checks.length, list(S.checks.map(c => `<button class="row" data-go="e:ck:${c.id}"><span class="main"><span class="t">${esc(ph(c.t))}</span><span class="fold-body">${esc(c.d)}</span></span></button>`)) + addBtn("ck")),
+    part("p-de", "החלטות", S.decisions.length, list(S.decisions.map(d => fold("de" + d.id, `<span class="grow">${esc(ph(d.t))}</span>`, edit("e:de:" + d.id, `למה: ${esc(d.why) || "חסר"}<br>ישתנה: ${esc(d.change) || "חסר"}`), ""))) + addBtn("de")),
   ].join("");
   const colB = [
-    card(head("החלטות") + list(S.decisions.map(d => fold("de" + d.id, `<span class="grow">${esc(ph(d.t))}</span>`, edit("e:de:" + d.id, `למה: ${esc(d.why) || "חסר"}<br>ישתנה: ${esc(d.change) || "חסר"}`), ""))) + addBtn("de")),
-    fold("steps", `<span class="grow">הצעדים הבאים מההגשה (${S.steps.filter(s => !s.done).length})</span>`, list(S.steps.map(s => checkRow(s.done, "st:" + s.id, s.t, "e:st:" + s.id))) + addBtn("st")),
-    card(head("צעדים שלנו") + list(S.own.map(s => checkRow(s.done, "own:" + s.id, s.t, "e:own:" + s.id))) + addBtn("own")),
-    card(head("תיקיות בדרייב") + `<div class="links">${links(S.folders)}</div><button class="add" data-go="e:ln:f">${icon("plus")} הוספה ושינוי</button>`),
-    card(head("הצוות") + `<div class="links">${S.team.map((n, i) => `<button class="pick" data-go="e:tm:${i}">${esc(ph(n, "בלי שם"))}</button>`).join("")}</div>` + teamRow() + (DATA.owner() ? addBtn("tm") : "")),
+    part("p-own", "צעדים שלנו", S.own.filter(s => !s.done).length, list(S.own.map(s => checkRow(s.done, "own:" + s.id, s.t, "e:own:" + s.id))) + addBtn("own")),
+    part("steps", "הצעדים הבאים מההגשה", S.steps.filter(s => !s.done).length, list(S.steps.map(s => checkRow(s.done, "st:" + s.id, s.t, "e:st:" + s.id))) + addBtn("st")),
+    part("p-folders", "תיקיות בדרייב", S.folders.length, `<div class="links">${links(S.folders)}</div><button class="add" data-go="e:ln:f">${icon("plus")} הוספה ושינוי</button>`),
+    part("p-team", "הצוות", S.team.filter(n => !blank(n)).length, `<div class="links">${S.team.map((n, i) => `<button class="pick" data-go="e:tm:${i}">${esc(ph(n, "בלי שם"))}</button>`).join("")}</div>` + teamRow() + (DATA.owner() ? addBtn("tm") : "")),
     DATA.trash() ?? (S.trash.length ? fold("trash", `<span class="grow">הוסרו לאחרונה (${S.trash.length})</span>`, list(S.trash.slice().reverse().map(e =>
       `<div class="pl"><span class="main"><span class="t">${esc(e.label)}</span><span class="s">${WHAT[e.type] || "שבוע אחד"}</span></span><button class="btn mark" data-act="restore:${e.id}" aria-label="להחזיר: ${esc(e.label)}">להחזיר</button></div>`))) : ""),
     DATA.foot(),
   ].join("");
-  return `${title("עוד", DATA.meta())}<div class="cols"><div>${colA}</div><div>${colB}</div></div>`;
+  return `${title("עוד")}<div class="cols"><div>${colA}</div><div>${colB}</div></div><p class="version">${DATA.meta()}</p>`;
 }
 const links = items => items.map(([l, u]) => outLink(l || "קישור", u) || chip(`${esc(l || "קישור")}: ${u ? "כתובת לא נתמכת" : "חסרה כתובת"}`, "miss", "help")).join("");
 function problemBody() {
   const [, first, rest] = /^(.*?[.!?])(?:\s+([\s\S]*))?$/.exec(S.problem) || [0, S.problem, ""];
-  return `<p class="lead">${esc(first) || "חסר"}</p>` + (rest ? fold("problem", `<span class="more grow">ההמשך</span>`, `<p class="fold-body">${esc(rest)}</p>`, "") : "");
+  const change = `<button class="add" data-go="e:prob">${icon("plus")} שינוי</button>`;
+  return `<p class="lead">${esc(first) || "חסר"}</p>` + (rest ? fold("problem", `<span class="more grow">ההמשך</span>`, `<p class="fold-body">${esc(rest)}</p>${change}`, "") : change);
 }
 
  
@@ -3261,13 +3430,11 @@ function screenPerson(p) {
   const addPoint = talked ? addBtn("pt", "הוספה", `data-id="${talked.id}"`) : addBtn("ppt", "הוספה", `data-id="${p.id}"`);
   const out = [
     `<div class="who"><div class="photo">${avatar(p)}${p.kind === "org" ? "" : `<label for="photo-input" aria-hidden="true"></label><em>${icon("cam")}</em><input id="photo-input" type="file" accept="image/*" data-photo="${p.id}" aria-label="הוספת תמונה">`}</div>
-      <button class="whoedit" data-go="e:p:${p.id}"><h1>${esc(pname(p))}</h1><p>${prole(p) ? esc(prole(p)) : "תפקיד חסר"}</p><span class="chips">${chip(st.on ? `${st.t} ${dm(st.on)}` : st.t, st.cls, st.ic)}</span></button></div>`,
+      <button class="whoedit" data-go="e:p:${p.id}"><h1>${esc(pname(p))}</h1><p>${esc(prole(p) || ptag(p))}</p><span class="chips">${chip(st.on ? `${st.t} ${dm(st.on)}` : st.t, st.cls, st.ic)}</span></button></div>`,
     `<div class="actions"><button class="btn primary" data-new="${talked ? "pt" : "ppt"}" data-id="${talked ? talked.id : p.id}">+ מסקנה</button><button class="btn" data-new="pr" data-person="${p.id}">+ הבטחה</button><button class="btn" data-new="m" data-person="${p.id}">+ פגישה</button></div>`,
   ];
-   
-  if (p.kind !== "org" && !p.photo && !p.photoId) out.push(`<div class="picbar">${p.unnamed ? "" : outLink("חיפוש תמונה", "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent([pname(p), p.org].filter(Boolean).join(" ")))}${pasteBtn(p.id)}<small>או <bdi>Ctrl+V</bdi></small></div>`);
   if (p.unnamed) out.push(nameCard(p));
-  if (coming.length) out.push(card(head("הפגישה הבאה") + list(coming.map(m => meetingRow(m, "", m.date ? "" : chip("טרם נקבע", "warn", "clock")))), coming.every(m => !m.date) ? "dashed" : ""));
+  if (coming.length) out.push(card(head("הפגישה הבאה") + list(coming.map(m => { const at = nextOf(m); return meetingRow(at, "", m.date ? "" : chip("טרם נקבע", "warn", "clock"), p.id) + joinBtn(at, "under"); })), coming.every(m => !m.date) ? "dashed" : ""));
   if (taught.length || p.points.length) {
     out.push(card(head("מה למדנו") +
       (p.points.length ? points(p.points, `ppt:${p.id}`) : "") +
@@ -3275,15 +3442,22 @@ function screenPerson(p) {
   } else if (spokeAt(p)) out.push(card(head("מה למדנו", chip("חסר", "miss", "help")) + addPoint));
   if (owe.length) out.push(card(head("אנחנו הבטחנו") + list(owe.map(x => promiseRow(x, false, false, true))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="us"`)));
   if (due.length) out.push(card(head("הבטיחו לנו") + list(due.map(x => promiseRow(x, false, false, true))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="them"`)));
-  out.push(card((p.kind === "org" ? line("עם מי נפגשים", esc(p.contact), go("contact")) : "") +
-    line("בקצרה", esc(p.tag), go("tag")) + line("תפקיד", esc(p.role), go("role")) + line("ארגון", esc(p.org), go("org")) +
-    line("איך הגענו", esc(p.via || (by ? "דרך " + pname(by) : "")), go("via")) +
+   
+  const via = p.via || (by ? "דרך " + pname(by) : "");
+  const info = (p.kind === "org" && p.contact ? line("עם מי נפגשים", esc(p.contact), go("contact")) : "") +
+    (p.tag && prole(p) && !prole(p).includes(p.tag) ? line("בקצרה", esc(p.tag), go("tag")) : "") +
+    (via ? line("איך הגענו", esc(via), go("via")) : "") +
     (by ? `<p class="lbl">הוצע על ידי</p>${list([personRow(by)])}` : "") +
-    (offered.length ? `<p class="lbl">הוצעו על ידי ${esc(pname(p))}</p>${list(offered.map(personRow))}` : "")));
+    (offered.length ? `<p class="lbl">הוצעו על ידי ${esc(pname(p))}</p>${list(offered.map(personRow))}` : "");
+  if (info) out.push(card(info));
   out.push(noteCard("p", p));
-  out.push(card(head("ברשת") + `<div class="links">${links(p.links)}</div><button class="add" data-go="e:ln:p:${p.id}">${icon("plus")} הוספה ושינוי</button>`));
+  if (p.links.length) out.push(card(head("ברשת") + `<div class="links">${links(p.links)}</div><button class="add" data-go="e:ln:p:${p.id}">${icon("plus")} הוספה ושינוי</button>`));
   const rest = mine.filter(m => isPast(m) && !m.points.length);
-  if (rest.length) out.push(card(head("פגישות") + list(rest.map(m => meetingRow(m))) + addBtn("m", "הוספה", `data-person="${p.id}" data-past="1"`)));
+  if (rest.length) out.push(card(head("פגישות") + list(rest.map(m => meetingRow(m, "", "", p.id))) + addBtn("m", "הוספה", `data-person="${p.id}" data-past="1"`)));
+   
+  const bare = p.kind !== "org" && !p.photo && !p.photoId;
+  out.push(addCard([p.note ? "" : addable(`data-go="${go("note")}"`, "הערה"), p.links.length ? "" : addable(`data-go="e:ln:p:${p.id}"`, "קישור")],
+    bare ? `<div class="picbar">${p.unnamed ? "" : outLink("חיפוש תמונה", "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent([pname(p), p.org].filter(Boolean).join(" ")))}${pasteBtn(p.id)}<small>או <bdi>Ctrl+V</bdi></small></div>` : ""));
   return { title: p.kind === "org" ? "כרטיס ארגון" : "כרטיס אדם", edit: `e:p:${p.id}`, body: out.join("") };
 }
  
@@ -3299,49 +3473,68 @@ function screenMeeting(m, day) {
   const done = isPast(at);
   const talk = !["תוכנית", "אירוע", "צוות"].includes(m.kind);
   const go = f => `e:m:${m.id}:${f}`;
-  const title = `<button class="head" data-go="e:m:${m.id}"><h1>${esc(mTitle(m))}</h1><p>${esc(m.kind)}${at.date ? " · " + rel(at.date) : ""}</p></button>`, face = teamFace(m);
-  const out = [face ? `<div class="headrow">${face}${title}</div>` : title, whoCard(m)];
+  const { name, topic } = lead(m);
+  const under = [esc(topic), topic.includes(m.kind) ? "" : esc(m.kind), at.date ? rel(at.date) : ""].filter(Boolean).join(" · ");
+  const title = `<button class="head" data-go="e:m:${m.id}"><h1>${esc(name)}</h1><p>${under}</p></button>`, face = teamFace(m);
+  const out = [face ? `<div class="headrow">${face}${title}</div>` : title, joinBtn(at, "wide"), whoCard(m)];
   const cal = !!m.eventId;
+  const called = !m.title || name === m.title || under.includes(esc(m.title)) ? ""
+    : cal ? `<div class="line"><span class="k">כותרת</span><span class="v">${esc(m.title)}</span></div>` : line("כותרת", esc(m.title), go("title"));
+   
+  const web = m.link && !callURL({ link: m.link }) ? outLink("פתיחת הקישור", m.link) : "";
+  const unread = m.link && !callURL({ link: m.link }) ? linkText(m) : "";
    
   if (m.virtual && !m.people.length && !m.who.length && ![m.points, m.q, m.facts, m.files].some(x => x.length) && !m.note && !S.promises.some(x => x.meeting === m.id)) {
     const begun = done || (at.date === todayISO() && (!at.time || toMin(at.time) <= nowMin()));
-    const put = (attrs, text) => `<button class="btn" ${attrs}>${text}</button>`;
-    out.push(card(`<div class="line"><span class="k">מתי</span><span class="v">${whenText(m)}</span></div>` + (m.place ? `<div class="line"><span class="k">מקום</span><span class="v">${esc(m.place)}</span></div>` : "") +
-      linkText(m) + (m.link || m.open ? `<div class="links">${m.link ? outLink("פתיחת הקישור", m.link) : ""}${m.open ? outLink("לשינוי ביומן גוגל", m.open) : ""}</div>` : "")), DATA.calendarCard(m),
-      card(head("להוסיף") + `<div class="addrow">${put(`data-go="${go("people")}"`, "אדם")}${begun ? put(`data-new="pt" data-id="${m.id}"`, "מסקנה") : put(`data-new="mq" data-id="${m.id}"`, "הכנה")}${put(`data-go="${go("note")}"`, "הערה")}${put(`data-new="pr" data-meeting="${m.id}"`, "הבטחה")}${put(`data-go="e:ln:m:${m.id}"`, "קובץ")}</div>`));
+    out.push(card(`<div class="line"><span class="k">מתי</span><span class="v">${whenText(m)}</span></div>` + (room(m) ? `<div class="line"><span class="k">מקום</span><span class="v">${esc(room(m))}</span></div>`
+      : !done && at.date && daysTo(at.date) <= 1 && lacksRoom(m) ? `<div class="line"><span class="k">מקום</span><span class="v none">חסר</span></div>` : "") + called +
+      unread + (web ? `<div class="links">${web}</div>` : "") + (m.open ? `<div class="links quiet">${outLink("לשינוי ביומן גוגל", m.open)}</div>` : "")), DATA.calendarCard(m),
+      addCard([addable(`data-go="${go("people")}"`, "אדם"), begun ? addable(`data-new="pt" data-id="${m.id}"`, "מסקנה") : addable(`data-new="mq" data-id="${m.id}"`, "הכנה"), addable(`data-go="${go("note")}"`, "הערה"), addable(`data-new="pr" data-meeting="${m.id}"`, "הבטחה"), addable(`data-go="e:ln:m:${m.id}"`, "קובץ")]));
     return { title: m.kind, edit: `e:m:${m.id}`, body: out.join("") };
   }
-  const fixed = (label, value, f) => cal ? `<div class="line"><span class="k">${label}</span><span class="v ${value ? "" : "none"}">${value || "אין"}</span></div>` : line(label, value, go(f));
-  out.push(card(fixed("מתי", whenText(lastDay(m) !== m.date ? m : at), "date") + fixed("מקום", esc(m.place) || callWord(m), "place") +
-    (linkText(m) || (m.link ? `<div class="links">${outLink("פתיחת הקישור", m.link)}</div>` : "")) +
-    (talk || m.kind === "צוות" ? line(m.kind === "ראיון" ? "מראיין" : "משתתפים", esc(m.who.join(", ")), go("who")) : "") +
-    (talk ? line("רושם", esc(m.scribe), go("scribe")) : "") +
+   
+  const near = !!at.date && !done && daysTo(at.date) <= 1;
+  const fixed = (label, value, f, wanted) => value ? (cal && f !== "scribe" && f !== "who" ? `<div class="line"><span class="k">${label}</span><span class="v">${value}</span></div>` : line(label, value, go(f)))
+    : !wanted ? "" : cal && f === "place" ? `<div class="line"><span class="k">${label}</span><span class="v none">חסר</span></div>` : line(label, "", go(f));
+  const whoWord = m.kind === "ראיון" ? "מראיין" : "משתתפים";
+  const whoLine = talk || team ? fixed(whoWord, esc(m.who.join(", ")), "who", near && m.kind === "ראיון") : "";
+  const scribeLine = talk ? fixed("רושם", esc(m.scribe), "scribe", near && m.kind === "ראיון") : "";
+  out.push(card(fixed("מתי", whenText(lastDay(m) !== m.date ? m : at), "date", true) +
+    fixed("מקום", esc(room(m)), "place", near && lacksRoom(m)) + called +
+    unread + (web ? `<div class="links">${web}</div>` : "") + whoLine + scribeLine +
     (m.goal ? line("מטרה", esc(m.goal), go("goal")) : "") +
     (m.invited.length ? line("מוזמנים", esc(m.invited.join(", ")), go("invited")) : "") +
-    (cal ? (m.open && m.cal === "live" ? `<div class="links">${outLink("לשינוי ביומן גוגל", m.open)}</div>` : "")
-      : at.date && !unclear(m) ? `<div class="links">${outLink("הוספה ליומן גוגל", gcal(at))}</div>${DATA.calendarHint?.() || ""}` : "") +
+    (cal ? (m.open && m.cal === "live" ? `<div class="links quiet">${outLink("לשינוי ביומן גוגל", m.open)}</div>` : "")
+      : at.date && !unclear(m) ? `<div class="links quiet">${outLink("הוספה ליומן גוגל", gcal(at))}</div>${DATA.calendarHint?.() || ""}` : "") +
     (m.seriesOf || m.series ? `<p class="basis">עם מי, משתתפים, שאלות והערה משותפים לכל השבועות.</p>` : "") + (DATA.leftStill?.(m) || "")));
   out.push(DATA.calendarCard(m));
-  if (m.repeat && at.date) out.push(card(`<div class="links"><button class="btn" data-act="oneweek:${m.id}:${at.date}">לשנות רק את השבוע הזה</button><button class="btn" data-act="skipweek:${m.id}:${at.date}">להסיר רק את השבוע הזה</button></div>`));
-  if (people.length) out.push(card(list(people.map(personRow)) + `<button class="add" data-go="${go("people")}">${icon("plus")} הוספה</button>`));
+  if (m.repeat && at.date) out.push(card(`<div class="links quiet"><button class="btn" data-act="oneweek:${m.id}:${at.date}">לשנות רק את השבוע הזה</button><button class="btn" data-act="skipweek:${m.id}:${at.date}">להסיר רק את השבוע הזה</button></div>`));
+  if (people.length) out.push(card(list(people.map(personRow))));
   people.filter(p => p.unnamed).forEach(p => out.push(nameCard(p)));
   if (m.facts.length) out.push(card(head("מה ידוע") + m.facts.map(x => `<button class="fact" data-go="e:fa:${m.id}:${x.id}"><b>${esc(ph(x.k))}</b><span>${esc(x.v)}</span></button>`).join("") + addBtn("fa", "הוספה", `data-id="${m.id}"`)));
   if (m.task && A(m.task)) out.push(card(head("להגיש כאן") + list([taskRow(A(m.task))])));
   const prom = S.promises.filter(x => x.meeting === m.id);
-  const promCard = prom.length || (talk && done) || team ? card(head("הבטחות") + list(prom.map(x => promiseRow(x, false, true, true))) + addBtn("pr", "הוספה", `data-meeting="${m.id}" data-person="${m.people[0] || ""}"`)) : "";
-  const learned = () => points(m.points, `pt:${m.id}`) + addBtn("pt", "הוספה", `data-id="${m.id}"`) + (m.basis && m.points.length ? `<p class="basis">${esc(m.basis)}</p>` : "");
-  const files = linkBtns(m.files, "m:" + m.id);
-  const prep = card(head(m.kind === "ראיון" ? "שאלות" : "להכין") +
-    (m.q.length ? list(m.q.map(q => checkRow(q.done, `mq:${m.id}:${q.id}`, q.t, `e:mq:${m.id}:${q.id}`))) : "") +
-    addBtn("mq", "הוספה", `data-id="${m.id}"`));
-  if (done) {
-    out.push(talk || team || m.points.length ? card(head("מסקנות", m.points.length || team ? "" : chip("חסר", "miss", "help")) + learned()) : "", m.q.length ? prep : "", noteCard("m", m), promCard, files);
-  } else {
+  const promCard = prom.length ? card(head("הבטחות") + list(prom.map(x => promiseRow(x, false, true, true))) + addBtn("pr", "הוספה", `data-meeting="${m.id}" data-person="${m.people[0] || ""}"`)) : "";
+  const learned = m.points.length || (done && (talk || team));
+   
+  if (learned) out.push(card(head("מסקנות", m.points.length || team ? "" : chip("חסר", "miss", "help")) + points(m.points, `pt:${m.id}`) + addBtn("pt", "הוספה", `data-id="${m.id}"`) + (m.basis && m.points.length ? `<p class="basis">${esc(m.basis)}</p>` : "")));
+  if (!done) {
     const heard = people.flatMap(p => S.meetings.filter(x => x.id !== m.id && x.people.includes(p.id) && x.head).map(x => x.head));
     if (heard.length) out.push(card(head("כבר שמענו") + `<ul class="points">${heard.map(t => `<li><span>${esc(t)}</span></li>`).join("")}</ul>`));
-    out.push(prep, noteCard("m", m), files, promCard, talk || team ? fold("mp:" + m.id, "מסקנות, אחרי הפגישה", learned()) : "");
   }
-  if (!m.facts.length) out.push(card(addBtn("fa", "פרט נוסף", `data-id="${m.id}"`)));
+  if (m.q.length) out.push(card(head(m.kind === "ראיון" ? "שאלות" : "להכין") + list(m.q.map(q => checkRow(q.done, `mq:${m.id}:${q.id}`, q.t, `e:mq:${m.id}:${q.id}`))) + addBtn("mq", "הוספה", `data-id="${m.id}"`)));
+  out.push(noteCard("m", m));
+  if (m.files.length) out.push(linkBtns(m.files, "m:" + m.id));
+  out.push(promCard);
+  out.push(addCard([
+    addable(`data-go="${go("people")}"`, "אדם"),
+    !m.q.length && !done ? addable(`data-new="mq" data-id="${m.id}"`, m.kind === "ראיון" ? "שאלה" : "הכנה") : "",
+    !learned && !m.points.length && (talk || team) ? addable(`data-new="pt" data-id="${m.id}"`, "מסקנה") : "",
+    m.note ? "" : addable(`data-go="${go("note")}"`, "הערה"),
+    prom.length ? "" : addable(`data-new="pr" data-meeting="${m.id}" data-person="${m.people[0] || ""}"`, "הבטחה"),
+    m.files.length ? "" : addable(`data-go="e:ln:m:${m.id}"`, "קובץ"),
+    m.facts.length ? "" : addable(`data-new="fa" data-id="${m.id}"`, "פרט"),
+  ]));
   return { title: m.kind, edit: `e:m:${m.id}`, body: out.join("") };
 }
  
@@ -3349,7 +3542,7 @@ function screenTask(t) {
   const where = `<div class="links">${links(t.where)}</div>`;
   const go = f => `e:t:${t.id}:${f}`;
   const event = eventOf(t);
-  const how = `<button class="how" data-go="${go("how")}">${esc(t.how) || "חסר"}</button>${t.miss ? `<p class="chips gap">${missChip(t)}</p>` : ""}${where}${t.src ? `<p class="basis">${esc(t.src)}</p>` : ""}<button class="add" data-go="e:ln:tw:${t.id}">${icon("plus")} קישור להגשה</button>`;
+  const how = `<button class="how" data-go="${go("how")}">${esc(t.how) || "חסר"}</button>${t.miss ? `<p class="chips gap">${missChip(t)}</p>` : ""}${where}${t.where.length ? `<button class="add" data-go="e:ln:tw:${t.id}">${icon("plus")} קישור להגשה</button>` : ""}`;
   const more = t.more.map(x => `<button class="fact" data-go="e:mo:${t.id}:${x.id}"><b>${esc(ph(x.k))}</b><span>${esc(x.v)}</span></button>`).join("") + addBtn("mo", "הוספה", `data-id="${t.id}"`);
   const after = t.after.map(g => `<button class="lbl" data-go="e:afg:${t.id}:${g.id}">${esc(ph(g.k))}</button>${points(g.v, `af:${t.id}:${g.id}`)}${addBtn("af", "הוספה", `data-id="${t.id}" data-group="${g.id}"`)}`).join("") + addBtn("afg", "קבוצה חדשה", `data-id="${t.id}"`);
   const sent = !!t.date && daysTo(t.date) < 0 && t.state === "done";
@@ -3362,9 +3555,10 @@ function screenTask(t) {
     card(head(sent ? "איך הוגש" : "איפה ואיך מגישים") + (event ? `<button class="line" data-go="m:${event.id}"><span class="k">מתי והיכן</span><span class="v">${eventLine(t)}</span></button>` : "") + how, "next"),
     sent ? fold("tr:" + t.id, `<span class="grow">מה נדרש</span>`, reqs) : card(head("מה נדרש") + reqs),
     noteCard("t", t),
-    linkBtns(t.links, "t:" + t.id),
+    t.links.length ? linkBtns(t.links, "t:" + t.id) : "",
     fold("ta:" + t.id, `<span class="grow">${esc(t.after_title) || "להמשך"}</span>`, after + (t.after_src ? `<p class="basis">${esc(t.after_src)}</p>` : "")),
-    fold("tm:" + t.id, `<span class="grow">עוד פרטים</span>`, line("תאריך", t.date ? dm(t.date) : "", go("date")) + line("משקל", esc(t.grade), go("grade")) + more),
+    fold("tm:" + t.id, `<span class="grow">עוד פרטים</span>`, line("תאריך", t.date ? dm(t.date) : "", go("date")) + line("משקל", esc(t.grade), go("grade")) + more + (t.src ? `<p class="basis">${esc(t.src)}</p>` : "")),
+    addCard([t.note ? "" : addable(`data-go="${go("note")}"`, "הערה"), t.where.length ? "" : addable(`data-go="e:ln:tw:${t.id}"`, "קישור להגשה"), t.links.length ? "" : addable(`data-go="e:ln:t:${t.id}"`, "קובץ")]),
   ];
   return { title: "הגשה", edit: `e:t:${t.id}`, body: out.join("") };
 }
@@ -3749,6 +3943,7 @@ function render(unchanged) {
   if (gate) {
     hush();
     ui.who = null;
+    ui.picked = undefined;
     bulk = null;
     const typed = $("#code")?.value || "";
     $("#tabs").innerHTML = ""; $("#main").innerHTML = gate; $("#layer").hidden = true; $("#layer").innerHTML = ""; lastKey = "";
@@ -3948,7 +4143,7 @@ document.addEventListener("click", e => {
   if (act === "day") { ui.from = Math.max(0, Math.min(Number(a) - 1, 4)); return render(); }
   if (act === "tasks") { ui.tasks = a; if (parts()[0] === "tasks") return render(); ui.who = ""; return goTab("tasks"); }
   if (act === "side") { ui.side = a; return render(); }
-  if (act === "who") { DATA.used("filter"); DATA.who(ui.who = d.act.slice(4)); return render(); }
+  if (act === "who") { DATA.used("filter"); DATA.who(ui.who = ui.picked = d.act.slice(4)); return render(); }
   if (act === "loose") { ui.who = ""; return render(); }
   if (act === "filter") { DATA.used("filter"); ui.filter = a; return render(); }
   if (act === "state") return stand(A(a), b, before);
