@@ -460,10 +460,42 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
+
+.hero .when h2{font-size:24px}
+.hero .when span{font-size:17px;font-weight:700;color:var(--ink-2)}
+.tl>li.first{flex-wrap:wrap;gap:0}
+.tl>li.first>.row{flex:1 1 100%}
+.tl>li.first .t{font-size:19px}
+.tl>li.first>.join.wide,.tl>li.first>.btn.wide{margin:2px 0 6px}
+.join.mini{min-width:44px;min-height:44px;padding:0;justify-content:center}
+.join.mini span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.join.mini .i{width:20px;height:20px}
+.pl>.main.todo{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+.todo .t{flex:1;min-width:0;font-weight:600}
+.due-tag{flex:none;font-size:13px;color:var(--ink-3);white-space:nowrap}
+.due-tag.late{color:var(--warn);font-weight:700}
+.h .nothing{font-size:14px;color:var(--ink-3)}
+.teamline{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;padding-block:2px}
+.teamline .k{margin-inline-end:auto;font-size:13px;font-weight:800;color:var(--ink-3)}
+.count{min-height:44px;min-width:44px;padding:0 8px;font-size:14px;color:var(--ink-2);text-align:center}
+.count bdi{font-weight:800}
+.count.warn{color:var(--warn)}
+.said-counts{display:flex;flex-wrap:wrap;gap:4px 12px;border-top:1px solid var(--line)}
+.only{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.only h2{font-size:18px;font-weight:800;min-width:0}
 .ask{border-inline-start:4px solid var(--accent)}
 .said{white-space:pre-wrap;background:var(--tint);border-radius:var(--r);padding:8px 10px}
 .ask .links{padding-top:8px}
 .ask .about{font-weight:700;padding-bottom:8px}
+
+
+.past{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.past:first-of-type{border-top:0}
+.past .said{margin-top:4px}
+.past .btn{margin-top:6px}
+.lbl-in{color:var(--ink-3)}
+.confirm{margin-top:2px}
+.confirm .links{padding-bottom:0}
 
 </style>
 </head>
@@ -1192,8 +1224,11 @@ function createLink(opts) {
       if (code === 'not_found' && ((op.action === 'undo' && !op.log_id) || (op.table === 'photos' && op.action === 'delete'))) { changed(); continue; }
 
       const week = code === 'exists' && op.table === 'skips' && res.error.row && res.error.row.id !== op.row.id && res.error.row.instead_id;
+
+      const twice = code === 'exists' && op.action === 'add' && String(op.row.id).startsWith('step.') && res.error.row;
       if (res.ok || (code === 'exists' && op.action === 'add' && !op.instead && !week)) { acked(op, res); landed++; }
       else refused(op, res.error);
+      if (twice) join(op, res.error.row);
       changed();
     }
     S.sending = false;
@@ -1287,6 +1322,17 @@ function createLink(opts) {
     const going = op.replaces.map(rowId => ({ action: 'delete', table: 'photos', id: rowId, expect: false, op_id: id('op-'), me: op.me, seq: op.seq }));
     going.forEach(o => { S.queue.push(o); diskPut(o); });
     S.done.set('swap:' + op.op_id, { row: op.row.id, person_id: op.row.person_id, was: op.replaces[0], going: going.map(o => o.op_id) });
+  }
+
+  
+
+  function join(op, there) {
+    const on = eventShownBy(op.table, there);
+    if (there.deleted) restore(op.table, there.id, on);
+    ['text', 'side', 'owner_id', 'date', 'when', 'meeting_id', 'person_id', 'done'].forEach(field => {
+      const mine = op.row[field], unsaid = field === 'side' && mine === 'us';
+      if (mine && !unsaid && !same(mine, there[field])) set(op.table, there.id, field, mine, { expect: empty(mine) });
+    });
   }
 
    
@@ -1815,7 +1861,8 @@ function fromStore(view, shared, link) {
       points: notes.map(c => c.text || ''), pid: notes.map(c => c.id), files: linksOf('meeting_file', m.id),
       q: (asks[m.id] || []).map(q => ({ id: q.id, t: q.text || '', done: !!q.done })), facts: (facts[m.id] || []).map(fact),
       skip: (m.skip || []).slice(), skipIds: skipRows.reduce((o, s) => Object.assign(o, { [s.date]: s.id }), {}),
-      cal: m.cal || '', eventId: m.event_id || '', open: m.open || '', maybe: m.maybe || [], endDate: m.end_date || ''
+      cal: m.cal || '', eventId: m.event_id || '', open: m.open || '', maybe: m.maybe || [], endDate: m.end_date || '',
+      plain: !m.kind
     };
   });
 
@@ -1831,8 +1878,14 @@ function fromStore(view, shared, link) {
     links: linksOf('task', t.id), where: linksOf('task_where', t.id)
   }));
 
+   
+  const used = id => (view.tables.promises || []).reduce((n, x) => {
+    const at = `step.${id}.`, rest = String(x.id).startsWith(at) ? String(x.id).slice(at.length) : '';
+    return /^\d+$/.test(rest) ? Math.max(n, Number(rest)) : n;
+  }, 0);
+
   return {
-    team: team.map(r => r.name), tid: team.map(r => r.id),
+    team: team.map(r => r.name), tid: team.map(r => r.id), teamName: String(setting('team_name') || ''),
     problem: String(setting('problem')), flight: String(setting('flight') || ''),
     goal: { interviews: Number(setting('goal_interviews')) || 0, by: String(setting('goal_by') || '') },
     people, meetings, tasks, teamPic,
@@ -1842,7 +1895,7 @@ function fromStore(view, shared, link) {
     checks: rows('open_facts').map(x => ({ id: x.id, t: x.text || '', d: x.known || '' })),
     decisions: rows('decisions').map(x => ({ id: x.id, t: x.text || '', why: x.why || '', change: x.change || '' })),
     steps: rows('steps').map(x => ({ id: x.id, t: x.text || '', done: !!x.done })),
-    own: rows('own_steps').map(x => ({ id: x.id, t: x.text || '', done: !!x.done })),
+    own: rows('own_steps').map(x => ({ id: x.id, t: x.text || '', done: !!x.done, used: used(x.id) })),
     folders: rows('links').filter(l => l.role === 'folder').map(l => [l.label || '', l.url || '', l.id]),
     trash: []
   };
@@ -1910,7 +1963,7 @@ function toRows(S) {
   real(S.steps).forEach(x => put('steps', x.id, { text: x.t, done: !!x.done }));
   real(S.own).forEach(x => put('own_steps', x.id, { text: x.t, done: !!x.done }));
   links(S.folders, 'folder', '');
-  [['problem', S.problem], ['goal_interviews', S.goal.interviews], ['goal_by', S.goal.by], ['flight', S.flight]]
+  [['problem', S.problem], ['goal_interviews', S.goal.interviews], ['goal_by', S.goal.by], ['flight', S.flight], ['team_name', S.teamName]]
     .forEach(([id, value]) => put('settings', id, { value }));
   return out;
 }
@@ -1936,7 +1989,7 @@ function diff(before, after) {
   const waits = new Set();
   const entries = [...after.entries()].sort((a, b) => ORDER.indexOf(a[1].table) - ORDER.indexOf(b[1].table));
   for (const [key, e] of entries) {
-    const old = before.get(key), need = REQUIRED[e.table];
+    const old = before.get(key), need = e.table === 'settings' && e.id === 'team_name' ? 'value' : REQUIRED[e.table];
     if (!old) {
       const hung = HANGS[e.table] && PARENTS.some(k => waits.has(e.row[k]));
       if (hung || (need && (blank(e.row[need]) || !fits(need, e.row[need])))) { waiting.add(key); waits.add(e.id); continue; }
@@ -1988,7 +2041,7 @@ if (typeof module !== 'undefined') module.exports = { fromStore, toRows, diff, k
 
 function makeData(app) {
 const STORE_URL = "https://script.google.com/macros/s/AKfycbzMh1Aqdbia_EN7H40rjZK9ait5aF5a87OY3Dex2nys1OBD1C7uZQbQv00DznPPnzea/exec";
-const BUILD = "2a216942";
+const BUILD = "7a2bb47e";
 
 const memory = new Map();
 let storage = { getItem: k => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
@@ -2005,6 +2058,7 @@ let base = new Map(), seen = {}, waiting = new Set(), log = [], last = [], stale
 const counted = new Set();
 let addedOutside = false;
 let said = false, history_ = null, older = false, asking = false, usage_ = null, signing = false, signError = "", leaving = false, pick = null;
+let past_ = new Map(), putting = null;
 
 const empty = () => ({ team: [], tid: [], problem: "", flight: "", goal: { interviews: 0, by: "" }, people: [], meetings: [], tasks: [],
   promises: [], assumptions: [], checks: [], decisions: [], steps: [], own: [], folders: [], trash: [], teamPic: { holders: [], rows: [], src: "" } });
@@ -2060,7 +2114,9 @@ function save(S, how = {}) {
       const value = view ? keepGone(op, view.tables, { liveTables }) : op.value;
 
       const was = i < 0 ? undefined : rows[i][op.field] ?? (Array.isArray(value) ? [] : typeof value === "boolean" ? false : "");
-      id = link.set(op.table, op.id, op.field, value, { expect: was, on: shownEvent(op.table, rows[i] || { id: op.id }), hold });
+
+      const about = op.field === "meeting_id" && value ? { meeting_id: value } : rows[i] || { id: op.id };
+      id = link.set(op.table, op.id, op.field, value, { expect: was, on: shownEvent(op.table, about), hold });
       if (i >= 0) rows[i] = Object.assign({}, rows[i], { [op.field]: value });
     }
     if (id && !op.under && !log.includes(id)) {
@@ -2087,6 +2143,9 @@ function carry(old, next) {
   const items = (from, to, table, inner) => (from || []).forEach(x => {
     const y = to.find(v => v.id === x.id);
     if (!y) { if (mine(table, x)) to.push(x); return; }
+    
+
+    if (x.draft && !x.touched) return;
     ["draft", "touched", "fromMenu"].forEach(k => { if (x[k] !== undefined) y[k] = x[k]; });
     inner?.(x, y);
   });
@@ -2143,7 +2202,7 @@ let unsaved = false, slow = false, slowTimer = 0;
 function forget() {
   app.hush();
   try { storage.removeItem("tb.who"); } catch (e) {   }
-  log = []; last = []; history_ = null; older = true; usage_ = null; pick = null; pointer = false; stale = false;
+  log = []; last = []; history_ = null; older = true; usage_ = null; pick = null; pointer = false; stale = false; past_ = new Map(); putting = null;
   app.state = empty();
   base = new Map(); seen = {}; waiting = new Set(); counted.clear();
 }
@@ -2163,9 +2222,10 @@ function told(e) {
     link.used("fail.conflict");
     if (inQuestion()) { said = false; app.hush(); }
   }
-  if (e.type === "change") older = true;
+  if (e.type === "change") { older = true; past_.forEach(got => { got.stale = true; }); }
   if (e.type === "saved") {
     older = true;
+    past_.forEach(got => { got.stale = true; });
     if (e.removed) app.toast("נשמר, אבל זה תלוי במשהו שהוסר ולכן לא יוצג");
     else if (link.state().unsent === link.state().apart && said) app.saved();
   }
@@ -2269,7 +2329,9 @@ function cards() {
         act("mine", "לבטל בכל זאת", "primary") + act("theirs", "להשאיר את השמור"));
     }
     if (q.kind === "conflict") {
-      const texts = typeof q.mine === "string" && typeof q.theirs === "string" && q.mine && q.theirs && /^(note|text|how|head|goal|found|why|change|known|value|alias)$/.test(q.field);
+
+      const texts = typeof q.mine === "string" && typeof q.theirs === "string" && q.mine && q.theirs && /^(note|text|how|head|goal|found|why|change|known|value|alias)$/.test(q.field)
+        && (q.table !== "settings" || q.id === "problem");
       return box(`שינו את זה בינתיים${what}`, `<p class="lbl">מה שכתבת</p>${mine}<p class="lbl">מה ששמור</p>${said(q.theirs)}`,
         act("mine", "את שלי", "primary") + act("theirs", "את השמור") + (texts || Array.isArray(q.mine) ? act("both", "את שניהם") : ""));
     }
@@ -2365,6 +2427,89 @@ function trash() {
   if (!rows.length) return "";
   return app.fold("trash", `<span class="grow">הוסרו לאחרונה (${rows.length})</span>`, app.list(rows.map(e =>
     `<div class="pl"><span class="main"><span class="t">${esc(e.label)}</span><span class="s">${e.kind}</span></span><button class="btn mark" data-act="restore:${esc(e.key)}" aria-label="להחזיר: ${esc(e.label)}">להחזיר</button></div>`)));
+}
+
+ 
+
+ 
+const EDITED = {
+  meetings: "title people_ids date time end repeat when place link kind who scribe head goal basis invited note task_id",
+  people: "name tag kind role org force via by_id contact alias note",
+  tasks: "title date grade state how src miss critical owners after_title after_src note",
+  promises: "text owner_id date done person_id meeting_id side when",
+  conclusions: "text meeting_id", group_lines: "text", checklist: "text optional done", facts: "label value", questions: "text done",
+  groups: "title", links: "label url", assumptions: "text found state", open_facts: "text known", decisions: "text why change",
+  steps: "text done", own_steps: "text done", team: "name", settings: "value"
+};
+const CALENDARS = ["title", "date", "time", "end", "repeat", "when", "place", "link"];
+const rowNow = (table, id) => rowOf(table, table === "meetings" ? link.real(id) : id);
+const stamped = new Intl.DateTimeFormat("he-IL", { timeZone: "Asia/Jerusalem", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+async function askPast(key) {
+  const [, table] = key.split(":", 2), ids = key.slice(`hist:${table}:`.length).split(",");
+  const had = past_.get(key);
+  if (had?.asking) return;
+  const got = Object.assign({}, had, { asking: true, stale: false });
+  past_.set(key, got);
+  let entries = null;
+  try {
+    const answers = await Promise.all(ids.map(id => link.history({ table, row_id: id, limit: 100 })));
+    if (answers.every(a => a.ok)) entries = answers.flatMap(a => a.entries).sort((a, b) => String(b.ts).localeCompare(String(a.ts)));
+  } catch (e) { entries = null; }
+  if (past_.get(key) !== got) return;
+  past_.set(key, entries ? { entries } : had?.entries ? { entries: had.entries } : { failed: true });
+  if (!typing()) app.render();
+}
+function pastLine(what, e) {
+  const row = rowNow(e.table, e.row_id);
+  const who = (link.view()?.tables.team || []).find(t => t.id === e.by)?.name || "אוטומטי";
+  const at = `${esc(who)} · <bdi>${stamped.format(new Date(e.ts))}</bdi>`;
+  const line = (words, more = "") => `<div class="past"><p class="s all">${at}${words ? ` · ${words}` : ""}</p>${more}</div>`;
+  if (e.pending) return "";
+  if (e.action === "add") return line("נוסף");
+  if (e.field === "deleted") return line(e.new ? "הוסר" : "הוחזר");
+  if (!EDITED[e.table]?.split(" ").includes(e.field) || (what.calendar && CALENDARS.includes(e.field))) return "";
+  const q = { table: e.table, field: e.field, id: e.row_id };
+  const label = e.table === "settings" ? SETTING[e.row_id] : WORDS[e.field] || "";
+  const was = `<p class="said"><span class="lbl-in">${label}, לפני:</span> ${shown(q, e.old)}</p>`;
+  const unreadable = e.old && typeof e.old === "object" && !Array.isArray(e.old);
+  const back = row && !row.deleted && !unreadable && JSON.stringify(row[e.field]) !== JSON.stringify(e.old) && !(e.field === REQUIRED[e.table] && blank(e.old));
+  if (putting?.log_id !== e.log_id || !back) return line("", was + (back ? `<button class="btn" data-act="past:ask:${esc(e.log_id)}" aria-label="להחזיר: ${label}">להחזיר</button>` : ""));
+  return line("", `<div class="confirm" role="alert"><p class="said"><span class="lbl-in">כתוב עכשיו:</span> ${shown(q, row[e.field])}</p><p class="said"><span class="lbl-in">יוחלף ב:</span> ${shown(q, e.old)}</p>
+    <div class="links"><button class="btn primary" data-act="past:put">להחליף</button><button class="btn" data-act="past:no">ביטול</button></div></div>`);
+}
+function history(what) {
+  if (!what?.ids.length || !link.state().signedIn) return "";
+  const key = `hist:${what.table}:${what.ids.join(",")}`;
+  if (app.isOpen(key) && (!past_.get(key) || past_.get(key).stale)) askPast(key);
+  const got = past_.get(key);
+  const body = !got || (!got.entries && !got.failed) ? '<p class="empty">טוען</p>' : got.failed ? '<p class="empty">ההיסטוריה נטענת כשיש חיבור.</p>'
+    : got.entries.map(e => pastLine(what, e)).join("") || '<p class="empty">עוד לא שינו כאן דבר.</p>';
+  return app.fold(key, `<span class="grow">היסטוריה</span>`, body);
+}
+function pastOpened(key, open) {
+  if (!open) past_.delete(key);
+  else if (!past_.get(key)) { askPast(key); app.render(); }
+}
+
+
+function putBack(step, logId) {
+  const entry = [...past_.values()].flatMap(g => g.entries || []).find(e => e.log_id === (logId || putting?.log_id));
+  const row = entry && rowNow(entry.table, entry.row_id);
+  if (step === "no" || !row) { putting = null; return app.render(); }
+  const now = row[entry.field];
+  if (step === "ask") { putting = { log_id: entry.log_id, now: JSON.stringify(now) }; return app.render(); }
+  if (!putting) return;
+  if (JSON.stringify(now) !== putting.now) { putting.now = JSON.stringify(now); app.toast("זה השתנה בינתיים, לבדוק שוב"); return app.render(); }
+  const mark = log.length, value = entry.old;
+  const about = entry.field === "meeting_id" && value ? { meeting_id: value } : row;
+  const id = link.set(entry.table, row.id, entry.field, value, { expect: now, on: shownEvent(entry.table, about) });
+  putting = null;
+  if (!id) return app.render();
+  log.push(id);
+  link.used("restore");
+  app.state = renewed();
+  app.render();
+  app.toast("הוחזר", { mark, back: "ההחזרה בוטלה" }, true);
 }
 
  
@@ -2541,6 +2686,9 @@ return {
   flush: () => link.flush(),
   meta: () => `גרסה <bdi>${BUILD}</bdi>`,
   who,
+  me: () => app.state.team[app.state.tid.indexOf(link.state().me)] || "",
+  history,
+  pastOpened,
   chose,
   foot,
   reset() {},
@@ -2579,6 +2727,7 @@ return {
     }
     if (name === "reload") { link.used("refresh"); older = true; usage_ = null; link.refresh(); update(); return; }
     if (name === "ask") { link.resolve(a, b); return refresh(); }
+    if (name === "past") return putBack(a, b);
     if (name === "restore") {
       if (a === "skips") {
         const row = (link.view().tables.skips || []).find(r => r.id === b);
@@ -2845,7 +2994,12 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) fres
 
 
 function whoCard(m) {
-  if (m.people.length || teamMeeting(m) || !callWord(m)) return "";
+  if (teamMeeting(m) || !callWord(m)) return "";
+   
+  const iv = m.eventId && m.kind !== "ראיון" ? `<button class="btn" data-act="iv:${m.id}">זה ראיון</button>` : "";
+  if (m.people.length) return iv && m.plain ? card(`<div class="links">${iv}</div>`) : "";
+   
+  const uncounted = m.eventId && m.kind === "ראיון" ? `<p class="basis">ייספר כראיון אחרי שבוחרים עם מי</p>` : "";
   const words = s => ` ${nameKey(String(s).normalize("NFKC").replace(/[^\p{L}\p{N}\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff"'׳״]+/gu, " "))} `;
   const title = words(m.title);
   const named = S.people.filter(p => p.kind !== "org" && !p.unnamed && p.name.trim().includes(" ") && title.includes(words(p.name)));
@@ -2856,7 +3010,7 @@ function whoCard(m) {
     if (twins.length < 2) return [p, pname(p)];
     return twins.every(apart) && new Set(twins.map(apart)).size === twins.length ? [p, `${pname(p)} · ${apart(p)}`] : null;
   }).filter(Boolean);
-  return card(head("עם מי?") + `<div class="links">${offers.map(([p, text]) => `<button class="btn primary" data-act="tie:${m.id}:${p.id}">${icon("plus")} ${esc(text)}</button>`).join("")}<button class="btn" data-go="e:m:${m.id}:newname">להוסיף אדם</button></div>`);
+  return card(head("עם מי?") + `<div class="links">${offers.map(([p, text]) => `<button class="btn primary" data-act="tie:${m.id}:${p.id}">${icon("plus")} ${esc(text)}</button>`).join("")}<button class="btn" data-go="e:m:${m.id}:newname">להוסיף אדם</button>${iv}</div>${uncounted}`);
 }
 
 
@@ -3058,13 +3212,12 @@ function meetingRow(m, found = "", tags = "", about = "") {
   return `<button class="row ${whole ? "whole" : ""}" data-go="${cardOf(m)}">${dateBox(m.date)}<span class="main"><span class="t">${esc(name)}</span><span class="s ${found ? "two" : ""}">${sub}</span>${chips(nameless(m) && soonDate(m.date) ? chip("שם חסר", "miss", "help") : "", goneChip(m), tags)}</span>${vid(m)}</button>`;
 }
  
-function promiseRow(x, withPerson = true, side = false, edit = false, quiet = false) {
+function promiseRow(x, withPerson = true, side = false, quiet = false) {
   const p = x.person && P(x.person);
   const them = withPerson && p ? esc(pname(p)) : "", us = esc(x.owner);
   const [owes, other] = x.side === "us" ? [us ? `<b>${us}</b>` : x.done || (quiet && !pressing(x)) ? "" : NOBODY, them] : [them && `<b>${them}</b>`, us];
   const sub = [side ? (x.side === "us" ? "שלנו" : "הבטיחו לנו") : "", owes, other, x.date ? dm(x.date) : esc(x.when)].filter(Boolean).join(" · ");
-  const target = edit ? `e:pr:${x.id}` : p ? `p:${p.id}` : M(x.meeting) ? `m:${x.meeting}` : `e:pr:${x.id}`;
-  return `<div class="pl ${x.done ? "done" : ""}">${tick(x.done, "pr:" + x.id, x.text)}<button class="main" data-go="${target}"><span class="t">${esc(ph(x.text))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${late(x) ? chips(lateChip(x)) : ""}</button></div>`;
+  return `<div class="pl ${x.done ? "done" : ""}">${tick(x.done, "pr:" + x.id, x.text)}<button class="main" data-go="e:pr:${x.id}"><span class="t">${esc(ph(x.text))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${late(x) ? chips(lateChip(x)) : ""}</button></div>`;
 }
  
 const late = x => !!x.date && !x.done && x.state !== "done" && daysTo(x.date) < 0;
@@ -3101,6 +3254,11 @@ const openTasks = () => S.tasks.filter(t => t.state !== "done").sort(nearest);
 const sentTasks = () => S.tasks.filter(t => t.state === "done").sort((a, b) => nearest(b, a));
 const openPromises = side => S.promises.filter(x => x.side === side && !x.done).sort(nearest);
 
+
+const stepNo = (promiseId, stepId) => { const at = `step.${stepId}.`; return promiseId.startsWith(at) && /^\d+$/.test(promiseId.slice(at.length)) ? Number(promiseId.slice(at.length)) : 0; };
+const became = s => S.promises.some(x => stepNo(x.id, s.id));
+const ownSteps = () => S.own.filter(s => !became(s));
+
  
 function seats() {
   const met = S.people.map(p => [p, spokeAt(p, ["ראיון"])]).filter(x => x[1]).sort((a, b) => byWhen(a[1], b[1]));
@@ -3110,20 +3268,6 @@ function seats() {
   return `<section class="card seats" aria-label="ראיונות">
     <button class="cap" data-go="e:goal"><b><bdi>${met.length}</bdi> מתוך <bdi>${S.goal.interviews}</bdi> ראיונות</b><span>יעד ${S.goal.by ? dm(S.goal.by) : "חסר"}</span></button>
     <p class="bar" aria-hidden="true"><i style="width:${total ? Math.round(100 * met.length / total) : 0}%"></i></p><ul>${cells.join("")}</ul></section>`;
-}
-function hero(skip) {
-  const up = upcoming().filter(m => m !== skip);
-  if (!up.length) return `<section class="hero"><div class="when"><h2>אין פגישה</h2></div><p class="empty">מוסיפים בכפתור הפלוס.</p></section>`;
-  const day = up[0].date, today = up.filter(m => m.date === day), timed = today.some(m => m.time), near = daysTo(day) <= 1;
-  const rows = today.map(m => {
-    const who = mPeople(m)[0], { name, topic } = lead(m), face = teamFace(m);
-     
-    const where = m.goal || room(m) || (near && lacksRoom(m) ? null : "");
-    const sub = [esc(topic), where === null ? '<span class="nobody">מקום חסר</span>' : esc(where)].filter(Boolean).join(" · ");
-    const pic = face || (who ? avatar(who) : `<span class="av" aria-hidden="true">${m.kind === "צוות" ? icon("team") : callURL(m) ? icon("call") : esc(m.kind[0])}</span>`);
-    return `<button class="row" data-go="${cardOf(m)}">${timed ? `<bdi class="clock">${m.time}</bdi>` : ""}${pic}<span class="main"><span class="t">${esc(name)}</span>${sub ? `<span class="s two">${sub}</span>` : ""}${chips(nameless(m) && near ? chip("שם חסר", "miss", "help") : "", goneChip(m))}</span></button>${joinBtn(m)}`;
-  });
-  return `<section class="hero" aria-label="הקרוב ביותר"><div class="when"><h2>${rel(day)}</h2><span>${dow(day)} ${dm(day)}</span></div><ul class="rows tl">${rows.map(r => `<li>${r}</li>`).join("")}</ul></section>`;
 }
 
 
@@ -3138,49 +3282,119 @@ function nextRow(t) {
   const sub = [eventLine(t), who].filter(Boolean).join(" · ");
   return `<button class="row" data-go="a:${t.id}">${dateBox(t.date)}<span class="main"><span class="t">${esc(ph(t.title, "בלי שם"))}</span>${sub ? `<span class="s">${sub}</span>` : ""}${chips(stateChip(t), missChip(t), gate)}</span>${daysCol(t.date)}</button>`;
 }
+ 
+const SOON = 30, AFTER = 180;
+ 
+const toWrite = m => !teamMeeting(m) && (m.virtual ? !!callWord(m) : needsSummary(m));
+
+
+ 
+const startsIn = m => daysBetween(todayISO(), m.date) * 1440 + toMin(m.time) - nowMin();
+const endsIn = m => daysBetween(todayISO(), m.date) * 1440 + endMin(m) - nowMin();
+function focusNow() {
+  const today = todayISO(), ups = upcoming();
+
+  const near = ups.find(m => m.time && startsIn(m) <= SOON && endsIn(m) - startsIn(m) < 1440);
+  if (near) return { m: near, state: startsIn(near) <= 0 ? "now" : "soon" };
+  const ended = past().find(m => m.date && m.time && -endsIn(m) <= AFTER && toWrite(m));
+  if (ended) return { m: ended, state: "after" };
+  const m = ups.find(m => m.date === today && m.time) || ups[0];
+  return m ? { m, state: m.date === today ? "today" : "later" } : { state: "none" };
+}
+ 
+const keyOf = f => [f.state, f.m?.id, f.state === "soon" ? startsIn(f.m) : ""].join();
+let drawnFocus = "";
+setInterval(() => { if (parts().length === 1 && parts()[0] === "next" && !DATA.gate() && drawing(() => keyOf(focusNow())) !== drawnFocus) render(); }, 20000);
+function meetingLine(m, first) {
+  const { name, topic } = lead(m), near = daysTo(m.date) <= 1;
+   
+  const where = m.goal || room(m) || (near && lacksRoom(m) ? null : "");
+   
+  const sub = [esc(topic), where === null ? '<span class="nobody">מקום חסר</span>' : first ? esc(where) : ""].filter(Boolean).join(" · ");
+  const tags = chips(nameless(m) && near ? chip("שם חסר", "miss", "help") : "", goneChip(m));
+  return `<button class="row" data-go="${cardOf(m)}">${!first && m.time ? `<bdi class="clock">${m.time}</bdi>` : ""}${teamFace(m) || (mPeople(m)[0] ? avatar(mPeople(m)[0]) : "")}<span class="main"><span class="t">${esc(name)}</span>${sub ? `<span class="s ${first ? "two" : ""}">${sub}</span>` : ""}${tags}</span></button>`;
+}
+ 
+function focusCard(f) {
+  if (!f.m) return `<section class="hero"><div class="when"><h2>אין פגישה קרובה</h2></div>${addBtn("m", "פגישה", `data-kind="פגישה" data-d="${todayISO()}"`)}</section>`;
+  const m = f.m, mins = f.state === "soon" ? startsIn(m) : 0;
+  const day = m.date < todayISO() ? todayISO() : m.date;
+  const word = f.state === "now" ? "עכשיו" : f.state === "soon" ? (mins === 1 ? "בעוד דקה" : `בעוד ${mins} דקות`) : f.state === "after" ? (callURL(m) ? "אחרי השיחה" : "אחרי הפגישה") : rel(m.date);
+  const when = [daysTo(m.date) > 1 ? `${dow(m.date)} ${dm(m.date)}` : "", m.time ? `<bdi>${m.time}</bdi>` : ""].filter(Boolean).join(" · ");
+  const action = f.state === "after" ? `<button class="btn primary wide" data-new="pt" data-id="${m.id}">לכתוב מסקנה</button>`
+    : f.state === "later" ? "" : joinBtn(m, "wide");
+  const others = upcoming().filter(x => x.id !== m.id && x.date === day);
+  const row = x => `<li>${meetingLine(x, false)}${daysTo(x.date) <= 0 ? joinBtn(x, "mini") : ""}</li>`;
+  return `<section class="hero" aria-label="הקרוב ביותר"><div class="when"><h2>${word}</h2><span>${when}</span></div>
+    <ul class="rows tl"><li class="first">${meetingLine(m, true)}${action}</li>${others.slice(0, 1).map(row).join("")}</ul>
+    ${others.length > 1 ? fold("sameday", `<span class="more grow">עוד ${others.length - 1} ${daysTo(day) ? "באותו יום" : "היום"}</span>`,`<ul class="rows tl">${others.slice(1).map(row).join("")}</ul>`, "") : ""}</section>`;
+}
+ 
+const urgent = x => late(x) || dueSoon(x);
+function mineRow([kind, x]) {
+  const name = ph(kind === "a" ? x.title : x.text, "בלי שם");
+  const mark = kind === "a" ? `data-set="sent:${x.id}" aria-label="לסמן שהוגש: ${esc(name)}"` : `data-chk="pr:${x.id}" aria-label="בוצע: ${esc(name)}"`;
+  const n = -daysTo(x.date);
+  const due = late(x) ? `<span class="due-tag late">באיחור ${n === 1 ? "יום" : n === 2 ? "יומיים" : n + " ימים"}</span>` : `<span class="due-tag">${rel(x.date)}</span>`;
+  return `<div class="pl"><button class="check" role="checkbox" aria-checked="false" ${mark}><i>${icon("check")}</i></button><button class="main todo" data-go="${kind === "a" ? "a:" : "e:pr:"}${x.id}"><span class="t">${esc(name)}</span>${due}</button></div>`;
+}
+
+
+const turn = x => late(x) ? 1 : daysTo(x.date) <= 0 ? 0 : 2;
+const mineItems = me => [...openTasks().map(t => ["a", t]), ...openPromises("us").map(x => ["pr", x])]
+  .filter(([kind, x]) => urgent(x) && (!me || (kind === "a" ? x.owners.includes(me) : x.owner === me)))
+  .sort((a, b) => turn(a[1]) - turn(b[1]) || nearest(a[1], b[1]));
+function mineCard(me, items) {
+  const name = me ? "שלי" : "דחוף";
+  if (!items.length) return card(`<div class="h"><h2>${name}</h2><span class="nothing">אין דבר להיום</span></div>`, "mine");
+  const rest = items.slice(3), lateRest = rest.filter(x => late(x[1])).length;
+  return card(head(name) + list(items.slice(0, 3).map(mineRow)) + (rest.length ? fold("mine", `<span class="more grow">עוד ${rest.length}${lateRest ? ` · ${lateRest} באיחור` : ""}</span>`, list(rest.map(mineRow)), "") : ""), "mine");
+}
+ 
+const ONLY = { late: ["באיחור", late], due: ["להיום ולמחר", dueSoon], loose: ["בלי אחראי", x => !(x.owners || [x.owner]).some(Boolean)] };
+const counts = (scope, ...which) => {
+  const items = scope === "us" ? openPromises("us") : [...openTasks(), ...openPromises("us")];
+  return which.map(k => { const n = items.filter(ONLY[k][1]).length; return n ? `<button class="count ${k === "due" ? "" : "warn"}" data-act="only:${k}${scope ? "/" + scope : ""}"><bdi>${n}</bdi> ${ONLY[k][0]}</button>` : ""; }).join("");
+};
+function teamLine() {
+  const all = counts("", "late", "due", "loose");
+  return all ? `<section class="card teamline" aria-label="כל הצוות"><span class="k">לצוות</span>${all}</section>` : "";
+}
 function pageNext() {
-  const next = openTasks().find(t => t.date && !late(t));
-  const joined = next && eventOf(next);
-  const up = upcoming().filter(m => m !== joined), day = up[0]?.date;
-  const later = up.filter(m => m.date !== day);
+  const f = focusNow();
+  drawnFocus = keyOf(f);
+  const me = DATA.me(), mine = mineItems(me), shown = new Set(mine.map(x => x[1].id));
+  const up = upcoming(), day = !f.m ? "" : f.m.date < todayISO() ? todayISO() : f.m.date;
+  const later = up.filter(m => m.date !== day && m.id !== f.m?.id);
    
   const open_ = Math.max(3, later.filter(m => daysTo(m.date) <= 1).length);
-  const asks = past().filter(m => needsSummary(m) && daysTo(m.date) >= -2);
-  const ours = openPromises("us"), mine = ours.filter(x => !late(x) && !dueSoon(x)), said = ours.filter(dueSoon);
-  const overdue = [...openTasks().filter(late).map(t => [t, taskLine(t, true)]), ...ours.filter(late).map(x => [x, promiseRow(x, true, false, false, true)])]
-    .sort((a, b) => nearest(a[0], b[0]));
-  const over = overdue.map(x => x[1]), nobody = overdue.slice(3).filter(x => unowned(x[0])).length;
+  const asks = past().filter(m => needsSummary(m) && daysTo(m.date) >= -2 && m.id !== f.m?.id);
+  const ours = openPromises("us"), others = ours.filter(x => !shown.has(x.id));
   const nod = undated().filter(m => m.kind !== "אירוע");
   const someday = undated().filter(m => m.kind === "אירוע");
-  const soon = next && daysTo(next.date) <= 3;
   const rest = [...later.slice(open_), ...someday];
-  const all = `<button data-act="tasks:subs">כל ההגשות</button>`;
    
-  const handIn = t => { const at = eventOf(t); return nextRow(t) + (at && daysTo(t.date) <= 1 ? joinBtn(nextOf(at), "under") : ""); };
-  const nextPart = next ? list([next, ...openTasks().filter(t => t !== next && dueSoon(t))].map(handIn)) : "";
-  const promised = said.length ? `<p class="kicker">הבטחנו</p>` + list(said.map(x => promiseRow(x, true, false, false, true))) : "";
-  const lateList = over.length ? `<div class="late-card">${list(over.slice(0, 3))}${over.length > 3 ? fold("over", `<span class="more grow">עוד ${over.length - 3} באיחור${nobody ? ` · <span class="nobody">${nobody} בלי אחראי</span>` : ""}</span>`, list(over.slice(3)), "") : ""}</div>` : "";
-  const due = next ? card(head("ההגשה הבאה", all) + nextPart, "next") : "";
+  const next = openTasks().find(t => t.date && !late(t));
+  const coming = openTasks().filter(t => t.date && !late(t) && !shown.has(t.id));
+  const handIns = coming.length ? [coming[0], ...coming.slice(1).filter(dueSoon)] : [];
+  const onScreen = new Set(up.filter(m => m.date === day).map(m => m.id));
    
-  const now = over.length || soon || said.length
-    ? card(head(over.length && (soon || said.length) ? "להגיש" : over.length ? "באיחור" : soon ? "ההגשה הבאה" : "להיום ולמחר", all) + lateList + (soon ? nextPart : "") + promised, "to-hand") : "";
-  const lateSaid = ours.filter(late).length, loose = mine.filter(x => unowned(x) && pressing(x)).length;
+  const handIn = t => { const at = eventOf(t); return nextRow(t) + (at && daysTo(t.date) <= 1 && !onScreen.has(at.id) ? joinBtn(nextOf(at), "under") : ""); };
+  const due = handIns.length ? card(head(coming[0] === next ? "ההגשה הבאה" : "ההגשה שאחריה", `<button data-act="tasks:subs">כל ההגשות</button>`) + list(handIns.map(handIn)), "next") : "";
   const flight = S.flight || M("flight")?.date, fly = flight ? daysTo(flight) : -1;
-  const colA = [
-    now,
-    hero(joined && soon ? joined : undefined),
-    asks.length ? card(head("איך היה?") + list(asks.map(m => meetingRow(m)))) : "",
-    soon ? "" : due,
-    seats(),
-  ].join("");
+  const focus = focusCard(f), mineBlock = mineCard(me, mine), team = teamLine();
+   
+  const top = (f.m && f.state !== "later") || !mine.length ? [focus, mineBlock, team] : [mineBlock, team, focus];
+  const colA = [...top, due, asks.length ? card(head("איך היה?") + list(asks.map(m => meetingRow(m)))) : "", seats()].join("");
+  const saidCounts = counts("us", "late", "loose");
   const colB = [
     card(head("בהמשך") + (later.length ? list(later.slice(0, open_).map(m => meetingRow(m))) : "") +
       (rest.length ? fold("later", `<span class="more grow">עוד ${rest.length} בלוח</span>`, list(rest.map(m => meetingRow(m))), "") : "") + addBtn("m", "הוספה", `data-kind="פגישה" data-d="${todayISO()}"`), "mini"),
     part("nod", "צריך לקבוע תאריך", nod.length, (nod.length ? list(nod.map(m => meetingRow(m))) : "") + addBtn("m", "הוספה", 'data-kind="פגישה"'),
       fly >= 0 && fly <= 45 ? chip(`טיסה ${dm(flight)}`, "warn", "clock") : ""),
-    part("promised", "הבטחנו, ופתוח", ours.length, (mine.length ? list(mine.slice(0, 3).map(x => promiseRow(x, true, false, false, true))) : "") +
-      (ours.length ? `<button class="more" data-act="tasks:promises">כל ${ours.length}</button>` : "") + addBtn("pr"),
-      (lateSaid ? chip(`${lateSaid} באיחור`, "warn", "alert") : "") + (loose ? `<span class="nobody">${loose} בלי אחראי</span>` : "")),
+    `<section class="card folded">${fold("promised", `<h2>הבטחנו, ופתוח</h2><bdi class="n">${ours.length}</bdi><span class="grow"></span>`,
+      (others.length ? list(others.slice(0, 3).map(x => promiseRow(x, true, false, true))) : "") +
+      (ours.length ? `<button class="more" data-act="tasks:promises">כל ${ours.length}</button>` : "") + addBtn("pr"), "part")}${saidCounts ? `<div class="said-counts">${saidCounts}</div>` : ""}</section>`,
   ].join("");
   return `${title("קרובות")}<div class="cols"><div>${colA}</div><div>${colB}</div></div>`;
 }
@@ -3311,7 +3525,24 @@ function gcal(m) {
 
 const seg = (act, items, on, cls = "") => `<div class="seg ${cls}" role="group">${items.map(([k, t]) => `<button data-act="${act}:${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
  
+ 
+function pageOnly() {
+  const [what, scope] = ui.only.split("/"), [name, test] = ONLY[what];
+  const tasks = scope === "us" || scope === "them" ? [] : openTasks().filter(test);
+  const said = scope === "subs" ? [] : openPromises(scope === "them" ? "them" : "us").filter(test);
+  const n = tasks.length + said.length;
+  const of = { subs: "הגשות", us: "הבטחות שלנו", them: "הבטיחו לנו" }[scope] || "";
+  return `<div class="narrow">${title("לעשות")}<div class="only"><h2>${[name, of].filter(Boolean).join(" · ")} <bdi>${n}</bdi></h2><button class="btn" data-act="only:">להציג הכול</button></div>${
+    card(n ? list([...tasks.map(t => [t, taskLine(t)]), ...said.map(x => [x, promiseRow(x, true, false, what === "loose")])]
+      .sort((a, b) => nearest(a[0], b[0])).map(x => x[1])) : '<p class="empty">לא נשאר כאן דבר.</p>')}</div>`;
+}
+function stepRow(s) {
+  return `<div class="pl step ${s.done ? "done" : ""}">${tick(s.done, "own:" + s.id, s.t)}<button class="main" data-go="e:own:${s.id}"><span class="t">${esc(ph(s.t))}</span></button></div>`;
+}
+ 
+const promote = s => (!s.t.trim() || s.done || became(s) ? "" : `<div class="links"><button class="btn" data-new="conv" data-id="${s.id}">להפוך להבטחה</button></div>`);
 function pageTasks() {
+  if (ui.only) return pageOnly();
   if (ui.who !== "" && !S.team.includes(ui.who)) ui.who = ui.picked === "" || S.team.includes(ui.picked) ? ui.picked : DATA.who();
   const has = who => x => !who || (x.owners || [x.owner]).includes(who);
   const tasks = openTasks(), us = openPromises("us"), them = openPromises("them"), every = [...tasks, ...us, ...them];
@@ -3325,13 +3556,19 @@ function pageTasks() {
    
   const loose = items => {
     const free = ui.who ? items.filter(x => !(x.owners || [x.owner]).some(Boolean)) : [], behind = free.filter(late).length;
-    return free.length ? `<button class="more" data-act="loose">עוד ${free.length} בלי אחראי${behind ? ` · ${behind} באיחור` : ""}</button>` : "";
+    return free.length ? `<button class="more" data-act="only:loose/${ui.tasks === "subs" ? "subs" : ui.side}">עוד ${free.length} בלי אחראי${behind ? ` · ${behind} באיחור` : ""}</button>` : "";
   };
    
   const nobodys = items => items.length > 2 && items.every(x => !(x.owners || [x.owner]).some(Boolean));
   const once_ = '<p class="all-open">לאף אחת מאלה עוד אין אחראי</p>';
-  let body = who.length > 1 ? `<div class="filters team" role="group" aria-label="של מי">${["", ...who].map(n => `<button class="pick" data-act="who:${esc(n)}" aria-pressed="${n === ui.who}"${n ? ` aria-label="${esc(n)}, ${count(every, has(n))}"` : ""}><span>${n ? esc(first(n)) : "הכול"}</span><bdi>${count(every, has(n))}</bdi></button>`).join("")}</div>` : "";
-  body += seg("tasks", [["subs", `הגשות ${count(tasks)}`], ["promises", `הבטחות ${count(us) + count(them)}`]], ui.tasks, "tabbed");
+  const steps = ownSteps(), todo = steps.filter(s => !s.done), did = steps.filter(s => s.done);
+  let body = seg("tasks", [["subs", `הגשות ${count(tasks)}`], ["promises", `הבטחות ${count(us) + count(them)}`], ["steps", `צעדים ${todo.length}`]], ui.tasks, "tabbed");
+  if (ui.tasks === "steps") {
+    body += card((todo.length ? list(todo.map(stepRow)) : '<p class="empty">אין צעדים פתוחים.</p>') + addBtn("own"));
+    if (did.length) body += fold("oldsteps", `<span class="grow">בוצעו (${did.length})</span>`, list(did.map(stepRow)));
+    return `<div class="narrow">${title("לעשות")}${body}</div>`;
+  }
+  body += who.length > 1 ? `<div class="filters team" role="group" aria-label="של מי">${["", ...who].map(n => `<button class="pick" data-act="who:${esc(n)}" aria-pressed="${n === ui.who}"${n ? ` aria-label="${esc(n)}, ${count(every, has(n))}"` : ""}><span>${n ? esc(first(n)) : "הכול"}</span><bdi>${count(every, has(n))}</bdi></button>`).join("")}</div>` : "";
   if (ui.tasks === "subs") {
     const now = tasks.filter(his), sent = sentTasks().filter(his), none = nobodys(now);
     body += card((now.length ? (none ? once_ : "") + list(now.map(t => taskLine(t, none))) : `<p class="empty">אין הגשות פתוחות${whose_}.</p>`) + loose(tasks) + addBtn("t", "הוספה", preset));
@@ -3340,7 +3577,7 @@ function pageTasks() {
     const items = [...(ui.side === "us" ? us : them), ...S.promises.filter(x => x.side === ui.side && x.done)].filter(his);
     const none = ui.side === "us" && nobodys(items.filter(x => !x.done));
     body += seg("side", [["us", `שלנו ${count(us)}`], ["them", `הבטיחו לנו ${count(them)}`]], ui.side);
-    body += card((items.length ? (none ? once_ : "") + list(items.map(x => promiseRow(x, true, false, false, none))) : `<p class="empty">אין הבטחות${whose_}.</p>`) + loose(ui.side === "us" ? us : them) + addBtn("pr", "הוספה", `data-side="${ui.side}" ${preset}`));
+    body += card((items.length ? (none ? once_ : "") + list(items.map(x => promiseRow(x, true, false, none))) : `<p class="empty">אין הבטחות${whose_}.</p>`) + loose(ui.side === "us" ? us : them) + addBtn("pr", "הוספה", `data-side="${ui.side}" ${preset}`));
   }
   return `<div class="narrow">${title("לעשות")}${body}</div>`;
 }
@@ -3397,10 +3634,11 @@ function pageMore() {
     part("p-de", "החלטות", S.decisions.length, list(S.decisions.map(d => fold("de" + d.id, `<span class="grow">${esc(ph(d.t))}</span>`, edit("e:de:" + d.id, `למה: ${esc(d.why) || "חסר"}<br>ישתנה: ${esc(d.change) || "חסר"}`), ""))) + addBtn("de")),
   ].join("");
   const colB = [
-    part("p-own", "צעדים שלנו", S.own.filter(s => !s.done).length, list(S.own.map(s => checkRow(s.done, "own:" + s.id, s.t, "e:own:" + s.id))) + addBtn("own")),
+    part("p-own", "צעדים שלנו", ownSteps().filter(s => !s.done).length, list(ownSteps().map(s => checkRow(s.done, "own:" + s.id, s.t, "e:own:" + s.id))) + addBtn("own")),
     part("steps", "הצעדים הבאים מההגשה", S.steps.filter(s => !s.done).length, list(S.steps.map(s => checkRow(s.done, "st:" + s.id, s.t, "e:st:" + s.id))) + addBtn("st")),
     part("p-folders", "תיקיות בדרייב", S.folders.length, `<div class="links">${links(S.folders)}</div><button class="add" data-go="e:ln:f">${icon("plus")} הוספה ושינוי</button>`),
     part("p-team", "הצוות", S.team.filter(n => !blank(n)).length, `<div class="links">${S.team.map((n, i) => `<button class="pick" data-go="e:tm:${i}">${esc(ph(n, "בלי שם"))}</button>`).join("")}</div>` + teamRow() + (DATA.owner() ? addBtn("tm") : "")),
+    card(line("שם הצוות", esc(S.teamName || ""), "e:about:x:teamName") + line("טיסה", S.flight ? dm(S.flight) : "", "e:about:x:flight")),
     DATA.trash() ?? (S.trash.length ? fold("trash", `<span class="grow">הוסרו לאחרונה (${S.trash.length})</span>`, list(S.trash.slice().reverse().map(e =>
       `<div class="pl"><span class="main"><span class="t">${esc(e.label)}</span><span class="s">${WHAT[e.type] || "שבוע אחד"}</span></span><button class="btn mark" data-act="restore:${e.id}" aria-label="להחזיר: ${esc(e.label)}">להחזיר</button></div>`))) : ""),
     DATA.foot(),
@@ -3440,8 +3678,8 @@ function screenPerson(p) {
       (p.points.length ? points(p.points, `ppt:${p.id}`) : "") +
       taught.map(m => points(m.points, `pt:${m.id}`) + `<div class="source"><span>${dm(m.date || todayISO())}${m.basis ? " · " + esc(m.basis) : ""}</span><button data-go="m:${m.id}">פגישה וקבצים</button></div>`).join("") + addPoint));
   } else if (spokeAt(p)) out.push(card(head("מה למדנו", chip("חסר", "miss", "help")) + addPoint));
-  if (owe.length) out.push(card(head("אנחנו הבטחנו") + list(owe.map(x => promiseRow(x, false, false, true))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="us"`)));
-  if (due.length) out.push(card(head("הבטיחו לנו") + list(due.map(x => promiseRow(x, false, false, true))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="them"`)));
+  if (owe.length) out.push(card(head("אנחנו הבטחנו") + list(owe.map(x => promiseRow(x, false))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="us"`)));
+  if (due.length) out.push(card(head("הבטיחו לנו") + list(due.map(x => promiseRow(x, false))) + addBtn("pr", "הוספה", `data-person="${p.id}" data-side="them"`)));
    
   const via = p.via || (by ? "דרך " + pname(by) : "");
   const info = (p.kind === "org" && p.contact ? line("עם מי נפגשים", esc(p.contact), go("contact")) : "") +
@@ -3502,6 +3740,7 @@ function screenMeeting(m, day) {
   out.push(card(fixed("מתי", whenText(lastDay(m) !== m.date ? m : at), "date", true) +
     fixed("מקום", esc(room(m)), "place", near && lacksRoom(m)) + called +
     unread + (web ? `<div class="links">${web}</div>` : "") + whoLine + scribeLine +
+    (m.head ? line("בשורה אחת", esc(m.head), go("head")) : "") +
     (m.goal ? line("מטרה", esc(m.goal), go("goal")) : "") +
     (m.invited.length ? line("מוזמנים", esc(m.invited.join(", ")), go("invited")) : "") +
     (cal ? (m.open && m.cal === "live" ? `<div class="links quiet">${outLink("לשינוי ביומן גוגל", m.open)}</div>` : "")
@@ -3514,7 +3753,7 @@ function screenMeeting(m, day) {
   if (m.facts.length) out.push(card(head("מה ידוע") + m.facts.map(x => `<button class="fact" data-go="e:fa:${m.id}:${x.id}"><b>${esc(ph(x.k))}</b><span>${esc(x.v)}</span></button>`).join("") + addBtn("fa", "הוספה", `data-id="${m.id}"`)));
   if (m.task && A(m.task)) out.push(card(head("להגיש כאן") + list([taskRow(A(m.task))])));
   const prom = S.promises.filter(x => x.meeting === m.id);
-  const promCard = prom.length ? card(head("הבטחות") + list(prom.map(x => promiseRow(x, false, true, true))) + addBtn("pr", "הוספה", `data-meeting="${m.id}" data-person="${m.people[0] || ""}"`)) : "";
+  const promCard = prom.length ? card(head("הבטחות") + list(prom.map(x => promiseRow(x, false, true))) + addBtn("pr", "הוספה", `data-meeting="${m.id}" data-person="${m.people[0] || ""}"`)) : "";
   const learned = m.points.length || (done && (talk || team));
    
   if (learned) out.push(card(head("מסקנות", m.points.length || team ? "" : chip("חסר", "miss", "help")) + points(m.points, `pt:${m.id}`) + addBtn("pt", "הוספה", `data-id="${m.id}"`) + (m.basis && m.points.length ? `<p class="basis">${esc(m.basis)}</p>` : "")));
@@ -3541,7 +3780,7 @@ function screenMeeting(m, day) {
 function screenTask(t) {
   const where = `<div class="links">${links(t.where)}</div>`;
   const go = f => `e:t:${t.id}:${f}`;
-  const event = eventOf(t);
+  const event = eventOf(t) || S.meetings.find(m => m.task === t.id);
   const how = `<button class="how" data-go="${go("how")}">${esc(t.how) || "חסר"}</button>${t.miss ? `<p class="chips gap">${missChip(t)}</p>` : ""}${where}${t.where.length ? `<button class="add" data-go="e:ln:tw:${t.id}">${icon("plus")} קישור להגשה</button>` : ""}`;
   const more = t.more.map(x => `<button class="fact" data-go="e:mo:${t.id}:${x.id}"><b>${esc(ph(x.k))}</b><span>${esc(x.v)}</span></button>`).join("") + addBtn("mo", "הוספה", `data-id="${t.id}"`);
   const after = t.after.map(g => `<button class="lbl" data-go="e:afg:${t.id}:${g.id}">${esc(ph(g.k))}</button>${points(g.v, `af:${t.id}:${g.id}`)}${addBtn("af", "הוספה", `data-id="${t.id}" data-group="${g.id}"`)}`).join("") + addBtn("afg", "קבוצה חדשה", `data-id="${t.id}"`);
@@ -3552,7 +3791,7 @@ function screenTask(t) {
       <span class="chips">${t.grade ? chip(esc(t.grade)) : ""}${t.critical ? chip("ההמשך בתוכנית תלוי בזה", "warn", "flag") : ""}${stateChip(t)}</span></span>${t.date ? daysCol(t.date) : ""}</button>`,
     card(line("אחראים", t.owners.length ? whose(t.owners) : "", go("owners"))),
     seg("state:" + t.id, TASK_STATES.slice(0, 3), t.state, "fill"),
-    card(head(sent ? "איך הוגש" : "איפה ואיך מגישים") + (event ? `<button class="line" data-go="m:${event.id}"><span class="k">מתי והיכן</span><span class="v">${eventLine(t)}</span></button>` : "") + how, "next"),
+    card(head(sent ? "איך הוגש" : "איפה ואיך מגישים") + (event ? `<button class="line" data-go="m:${event.id}"><span class="k">מתי והיכן</span><span class="v">${esc(mTitle(event))}${event.date && event.date !== t.date ? ` ${dm(event.date)}` : ""}${event.time ? ` <bdi>${event.time}</bdi>` : ""}</span></button>` : "") + how, "next"),
     sent ? fold("tr:" + t.id, `<span class="grow">מה נדרש</span>`, reqs) : card(head("מה נדרש") + reqs),
     noteCard("t", t),
     t.links.length ? linkBtns(t.links, "t:" + t.id) : "",
@@ -3590,19 +3829,20 @@ function target(type, id, sub, i) {
     case "af": return str(byId(A(id)?.after, sub)?.v, i);
     case "tm": return str(S.team, id);
     case "goal": return { obj: S.goal };
+    case "about": return { obj: S };
     case "prob": return { obj: S };
     case "ln": return LINKS[id]?.(sub) && { links: LINKS[id](sub) };
   }
   return null;
 }
 const route = top => { const [e, type, id, sub, i] = top.split(":"); return e === "e" ? { type, id, sub, i, at: target(type, id, sub, i) } : null; };
-const WHAT = { m: "פגישה", p: "אדם", t: "הגשה", pr: "הבטחה", as: "הנחה", ck: "שאלה פתוחה", de: "החלטה", st: "צעד", own: "צעד שלנו", rq: "מה נדרש", mo: "פרט", fa: "פרט", afg: "קבוצה", mq: "שאלה", pt: "מסקנה", ppt: "מסקנה", af: "שורה", tm: "חבר צוות", goal: "יעד הראיונות", prob: "הגדרת הבעיה", ln: "קישורים" };
+const WHAT = { m: "פגישה", p: "אדם", t: "הגשה", pr: "הבטחה", as: "הנחה", ck: "שאלה פתוחה", de: "החלטה", st: "צעד", own: "צעד שלנו", rq: "מה נדרש", mo: "פרט", fa: "פרט", afg: "קבוצה", mq: "שאלה", pt: "מסקנה", ppt: "מסקנה", af: "שורה", tm: "חבר צוות", goal: "יעד הראיונות", prob: "הגדרת הבעיה", about: "פרטי הצוות", ln: "קישורים" };
 const choices = list => list.map(x => Array.isArray(x) ? x : [x, x]);
 function fields(type, x) {
   const person = x.people?.length || x.kind !== "צוות";
   switch (type) {
     case "m": return [["title", "שם"], ...(person ? [["people", "עם מי", "people"]] : []), ["date", "תאריך", "date"], ["time", "משעה", "time"], ["end", "עד שעה", "time"], ["repeat", "חוזרת כל שבוע", "bool"], ["when", "או בערך מתי"],
-      ["place", "מקום"], ["link", "קישור", "url"], ["kind", "סוג", "choice", choices(KINDS)], ["who", x.kind === "ראיון" ? "מראיין" : "משתתפים", "team"], ["scribe", "רושם", "one"],
+      ["place", "מקום"], ["link", "קישור", "url"], ["kind", "סוג", "choice", choices(KINDS)], ...(x.task || openTasks().length ? [["task", "להגיש כאן", "task"]] : []), ["who", x.kind === "ראיון" ? "מראיין" : "משתתפים", "team"], ["scribe", "רושם", "one"],
       ["head", "בשורה אחת"], ["goal", "מטרה"], ["basis", "לפי מה"], ["invited", "מוזמנים", "team"], ["note", "הערה", "area"]]
        
       .filter(([k]) => x.kind !== "צוות" || !["scribe", "head", "goal", "basis", "invited", "when"].includes(k) || x[k]?.length)
@@ -3612,7 +3852,8 @@ function fields(type, x) {
       ...(x.kind === "org" ? [["contact", "עם מי נפגשים"]] : []), ["alias", "כתיבים נוספים", "words"], ["photo", "תמונה", "photo"], ["note", "הערה", "area"]];
     case "t": return [["title", "שם"], ["date", "תאריך", "date"], ["grade", "משקל"], ["state", "מצב", "choice", TASK_STATES],
       ["how", "איפה ולמי", "area"], ["src", "לפי מה"], ["miss", "מה חסר"], ["critical", "ההמשך תלוי בזה", "bool"], ["owners", "אחראים", "team"], ...(x.after.length ? [["after_title", "כותרת ההמשך"], ["after_src", "מקור ההמשך"]] : []), ["note", "הערה", "area"]];
-    case "pr": return [["text", "מה", "area"], ["side", "של מי", "choice", [["us", "שלנו"], ["them", "הבטיחו לנו"]]], ["person", "עם מי", "person"], ["date", "תאריך", "date"], ["when", "או בערך מתי"], ["owner", "אחראי", "one"], ["done", "בוצע", "bool"]];
+    case "pr": return [["text", "מה", "area"], ["owner", "אחראי", "one"], ["date", "תאריך", "date"], ["done", "בוצע", "bool"], ["person", "עם מי", "person"], ["meeting", "פגישה", "meeting"],
+      ["side", "של מי", "choice", [["us", "שלנו"], ["them", "הבטיחו לנו"]]], ["when", "או בערך מתי"]];
     case "as": return [["t", "ההנחה", "area"], ["found", "מה מצאנו", "area"], ["state", "מצב", "choice", choices(Object.keys(STATES_OF))]];
     case "ck": return [["t", "השאלה", "area"], ["d", "מה ידוע", "area"]];
     case "de": return [["t", "ההחלטה", "area"], ["why", "למה", "area"], ["change", "מה ישנה", "area"]];
@@ -3622,11 +3863,13 @@ function fields(type, x) {
     case "afg": return [["k", "שם הקבוצה"]];
     case "goal": return [["interviews", "כמה ראיונות", "number"], ["by", "עד מתי", "date"]];
     case "prob": return [["problem", "הנוסח", "area"]];
+    case "about": return [["teamName", "שם הצוות"], ["flight", "טיסה", "date"]];
+    case "pt": case "ppt": return [["text", "מה", "area"], ["to", "להעביר ל", "move"]];
     default: return [["text", "מה", "area"]];
   }
 }
  
-const OPTIONAL = ["when", "link", "end", "note", "src", "miss", "after_title", "after_src", "head", "goal", "basis", "alias", "contact"];
+const OPTIONAL = ["flight", "when", "link", "end", "note", "src", "miss", "after_title", "after_src", "head", "goal", "basis", "alias", "contact"];
 const valueOf = (at, key) => at.list && at.i !== undefined ? at.list[at.i] : at.obj[key];
 function control(at, [key, label, kind = "text", opts]) {
   const v = valueOf(at, key) ?? "", id = "f-" + key;
@@ -3645,6 +3888,13 @@ function control(at, [key, label, kind = "text", opts]) {
     const has = !!(v || at.obj.photoId), id = at.obj.id;
     return at.obj.kind === "org" ? "" : row(`<div class="chips">${has ? `${v ? `<span class="av"><img src="${esc(v)}" alt=""></span>` : ""}<button class="btn" data-act="nophoto:${id}">הסרת תמונה</button>` : `<label class="btn link" for="photo-input">${icon("cam")} הוספת תמונה</label><input id="photo-input" class="hide" type="file" accept="image/*" data-photo="${id}">`}${pasteBtn(id, has ? "החלפה בהדבקה" : "הדבקת תמונה")}</div>`);
   }
+  if (kind === "meeting" || kind === "task" || kind === "move") {
+    const here = kind === "move" ? S.meetings.find(m => m.points === at.list)?.id : "";
+    const items = (kind === "task" ? taskChoices(v) : meetingChoices()).filter(([k]) => k !== here);
+    const options_ = items.map(([k, t]) => `<option value="${esc(k)}"${kind !== "move" && k === v ? " selected" : ""}>${esc(t)}</option>`).join("");
+    if (kind === "move") return blank(v) ? "" : row(`<select id="${id}" data-move><option value="">פגישה אחרת</option>${options_}</select>`, id);
+    return row(`<select id="${id}" data-sel="${key}"><option value="">אין</option>${options_}</select>`, id);
+  }
   const held = key === "link" ? refused.get(at.obj.id + ":link") : undefined;
   const text = held ?? (kind === "words" ? v.join(", ") : String(v).replaceAll(NEW, ""));
   const optional = OPTIONAL.includes(key);
@@ -3654,20 +3904,52 @@ function control(at, [key, label, kind = "text", opts]) {
   const type = kind === "words" ? "text" : kind;
   return row(`<input id="${id}" type="${type}" data-f="${key}" value="${esc(text)}" placeholder="${hint}" class="${cls}">${key === "end" ? `<div id="endnote" role="status">${endNote(at.obj)}</div>` : ""}`, id);
 }
+ 
+const shortDay = iso => (iso ? `${parse(iso).getDate()}.${parse(iso).getMonth() + 1}` : "בלי תאריך");
+const meetingChoices = () => S.meetings.slice().sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).map(m => [m.id, `${shortDay(m.date)} · ${mTitle(m)}`]);
+const taskChoices = cur => S.tasks.filter(t => t.state !== "done" || t.id === cur).sort(nearest).map(t => [t.id, `${shortDay(t.date)} · ${ph(t.title, "בלי שם")}`]);
+ 
+function moveLine(r, to) {
+  const into = M(to), from = r.at.list, ids = from && twin(from);
+  if (!into || !ids || into.points === from) return;
+  DATA.flush();
+  const before = DATA.mark(S), [text] = from.splice(r.at.i, 1), [key] = ids.splice(r.at.i, 1);
+  into.points.push(text); into.pid.push(key);
+  const ok = save(), leaving = pop();
+  told(`הועברה: ${mTitle(into)}`, { mark: before, back: "המסקנה חזרה" }, ok);
+  travels = !!leaving;
+}
+ 
+function jumps(x) {
+  const p = x.person && P(x.person), m = x.meeting && M(x.meeting);
+  if (x.draft || (!p && !m)) return "";
+  return `<div class="links">${p ? `<button class="btn" data-go="p:${p.id}">${icon("people")} ${esc(pname(p))}</button>` : ""}${m ? `<button class="btn" data-go="${cardOf(m)}">${icon("next")} הפגישה</button>` : ""}</div>`;
+}
+ 
+const TABLE_OF = { m: "meetings", p: "people", t: "tasks", pr: "promises", as: "assumptions", ck: "open_facts", de: "decisions", st: "steps", own: "own_steps", rq: "checklist",
+  mo: "facts", fa: "facts", afg: "groups", mq: "questions", pt: "conclusions", ppt: "conclusions", af: "group_lines", tm: "team" };
+function pastOf({ type, at }) {
+  const settings = { goal: ["goal_interviews", "goal_by"], prob: ["problem"], about: ["team_name", "flight"] }[type];
+  if (settings) return { table: "settings", ids: settings };
+  if (type === "ln") return { table: "links", ids: at.links.map(l => l[2]).filter(Boolean) };
+  const table = TABLE_OF[type];
+  if (at.i !== undefined) { const id = at.list[at.i] !== NEW && twin(at.list)?.[at.i]; return id ? { table, ids: [id] } : null; }
+  return at.obj.draft ? null : { table, ids: [at.obj.id, at.obj.seriesOf].filter(Boolean), calendar: !!at.obj.eventId };
+}
 function screenEdit(r) {
   const { type, at } = r;
   if (!at) return null;
   if (type === "ln") {
     const rows = at.links.map(([l, u, id], i) => `<div class="linkrow"><input type="text" data-l="${i}:0" value="${esc(l)}" placeholder="שם הקישור" aria-label="שם הקישור"><input type="url" data-l="${i}:1" value="${esc(refused.get(id) ?? u)}" class="${refused.has(id) ? "missing" : ""}" placeholder="כתובת https" aria-label="כתובת הקישור" dir="ltr"><button class="x" data-unl="${i}" aria-label="הסרת הקישור">${icon("close")}</button></div>`).join("");
-    return { title: WHAT.ln, edit: "", body: card(rows + addBtn("ln")) + `<button class="btn primary wide" data-act="done">סיום</button>` };
+    return { title: WHAT.ln, edit: "", body: card(rows + addBtn("ln")) + `<button class="btn primary wide" data-act="done">סיום</button>` + DATA.history(pastOf(r)) };
   }
-  const fixed = type === "goal" || type === "prob";
+  const fixed = type === "goal" || type === "prob" || type === "about";
   const cal = type === "m" && at.obj.eventId;
   const gone = type === "m" && at.obj.repeat ? "הסרה של כל השבועות" : cal ? "הסרה מהאפליקציה" : "הסרה";
   const mayGo = !fixed && (type !== "tm" || DATA.owner());
-  return { title: WHAT[type], edit: "", body: card(fields(type, at.i !== undefined ? {} : at.obj).map(f => control(at, f)).join("")) +
+  return { title: WHAT[type], edit: "", body: (type === "pr" ? jumps(at.obj) : "") + card(fields(type, at.i !== undefined ? {} : at.obj).map(f => control(at, f)).join("")) + (type === "own" ? promote(at.obj) : "") +
     (cal ? `<p class="basis">השם, המועד, המקום והקישור משתנים ביומן גוגל.</p>${at.obj.cal === "live" ? `<div class="links">${outLink("פתיחה ביומן", at.obj.open)}<button class="btn" data-act="detach:${esc(at.obj.id)}">לנתק מהיומן</button></div>` : ""}` : "") +
-    `<div class="actions end"><button class="btn primary" data-act="done">סיום</button>${mayGo ? `<button class="btn" data-act="remove">${gone}</button>` : ""}</div>` };
+    `<div class="actions end"><button class="btn primary" data-act="done">סיום</button>${mayGo ? `<button class="btn" data-act="remove">${gone}</button>` : ""}</div>` + DATA.history(pastOf(r)) };
 }
 
 
@@ -3725,6 +4007,14 @@ function add(d) {
     case "ppt": return str(P(d.id).points, `e:ppt:${d.id}`);
     case "af": return str(byId(A(d.id).after, d.group).v, `e:af:${d.id}:${d.group}`);
     case "tm": return str(S.team, "e:tm");
+    case "conv": {
+       
+      const s = byId(S.own, d.id);
+      if (!s || became(s)) return render();
+      const pid = `step.${s.id}.${1 + Math.max(s.used || 0, ...S.promises.map(x => stepNo(x.id, s.id)))}`;
+      S.promises.push({ id: pid, draft: true, side: "us", person: "", meeting: "", text: s.t, when: "", date: "", owner: "", done: false, auto: false });
+      return replaceTop("e:pr:" + pid);
+    }
     case "ln": {
       const r = route(parts().at(-1));
       if (r.at.links.every(x => x[1])) r.at.links.push(DATA.link(newId()));
@@ -3841,7 +4131,7 @@ function results() {
   const written = m => [...m.points, m.goal, m.place, m.note, m.when, ...m.q.map(x => x.t), ...m.facts.map(x => x.k + " " + x.v)];
   const meets = S.meetings.filter(m => matches([mTitle(m), m.title, m.kind, m.head, m.basis, ...written(m)].join(" "), q) || m.people.some(id => people.some(p => p.id === id)));
   const lines = [["החלטה", "de", S.decisions, d => [d.t, d.why, d.change]], ["הנחה", "as", S.assumptions, x => [x.t, x.found, x.state]],
-    ["צעד", "st", S.steps, x => [x.t]], ["צעד שלנו", "own", S.own, x => [x.t]], ["שאלה פתוחה", "ck", S.checks, x => [x.t, x.d]]]
+    ["צעד", "st", S.steps, x => [x.t]], ["צעד שלנו", "own", ownSteps(), x => [x.t]], ["שאלה פתוחה", "ck", S.checks, x => [x.t, x.d]]]
     .flatMap(([what, type, items, text]) => items.filter(x => matches(text(x).join(" "), q))
       .map(x => `<button class="row" data-go="e:${type}:${x.id}"><span class="main"><span class="t">${esc(ph(x.t))}</span><span class="s">${what}</span></span></button>`));
   const tasks = S.tasks.filter(t => matches([t.title, ...t.owners, t.how, t.note, ...t.req.map(r => r.t), ...t.more.map(x => x.k + " " + x.v), ...t.after.flatMap(g => g.v)].join(" "), q));
@@ -3871,7 +4161,7 @@ function screenAdd(kind) {
 
  
  
-const ui = { tasks: "subs", side: "us", who: null, filter: "all", q: "", aq: "", search: "", week: "", from: 0 };
+const ui = { only: "", tasks: "subs", side: "us", who: null, filter: "all", q: "", aq: "", search: "", week: "", from: 0 };
 const open = new Set();
 let cur = "", pushed = 0, lastKey = "";
 const parts = () => cur.replace(/^#/, "").split("/").filter(Boolean);
@@ -3913,9 +4203,11 @@ function done() {
   if (x?.draft && !x.touched && !EMPTY[r.type]?.(x)) x.touched = true;
   const card_ = x?.fromMenu && x.touched && { m: "m", p: "p", t: "a" }[r.type];
   if (x) delete x.fromMenu;
+  const converted = x?.draft && x.touched && r.type === "pr" && x.id.startsWith("step.");
   const ok = save();
   DATA.flush();
   const leaving = card_ ? replaceTop(`${card_}:${x.id}`) : pop();
+  if (ok && converted) { toast("הפך להבטחה"); travels = !!leaving; }
   if (!ok) { toast(NOT_SAVED); travels = !!leaving; }
 }
 function replaceTop(screen) {
@@ -4058,7 +4350,7 @@ document.addEventListener("click", e => {
     return add({ new: "m", kind: "צוות", d: col.dataset.slot, t: `${pad(Math.min(hour, 23))}:00` });
   }
   const d = el.dataset;
-  if (d.tab) { if (d.tab === "week") ui.week = ""; if (d.tab === "tasks") ui.who = null; return goTab(d.tab); }
+  if (d.tab) { if (d.tab === "week") ui.week = ""; if (d.tab === "tasks") { ui.who = null; ui.only = ""; } return goTab(d.tab); }
   if (d.go) return push(d.go);
   const before = DATA.mark(S);
   if (d.new) { add({ ...d }); return; }
@@ -4141,10 +4433,16 @@ document.addEventListener("click", e => {
   }
   if (act === "week") { DATA.used("week.move"); return goWeek(Number(a)); }
   if (act === "day") { ui.from = Math.max(0, Math.min(Number(a) - 1, 4)); return render(); }
-  if (act === "tasks") { ui.tasks = a; if (parts()[0] === "tasks") return render(); ui.who = ""; return goTab("tasks"); }
+  if (act === "only") { ui.only = a; if (parts()[0] === "tasks") { render(); return window.scrollTo(0, 0); } ui.who = ""; return goTab("tasks"); }
+  if (act === "iv") {
+    const m = M(a);
+    if (!m) return;
+    m.kind = "ראיון";
+    return commit(m.people.length ? "סומן כראיון" : "סומן כראיון. חסר: עם מי?", { mark: before, back: "הסימון ״ראיון״ הוסר" });
+  }
+  if (act === "tasks") { ui.only = ""; ui.tasks = a; if (parts()[0] === "tasks") return render(); ui.who = ""; return goTab("tasks"); }
   if (act === "side") { ui.side = a; return render(); }
   if (act === "who") { DATA.used("filter"); DATA.who(ui.who = ui.picked = d.act.slice(4)); return render(); }
-  if (act === "loose") { ui.who = ""; return render(); }
   if (act === "filter") { DATA.used("filter"); ui.filter = a; return render(); }
   if (act === "state") return stand(A(a), b, before);
   if (act === "end") { r.at.obj.end = d.act.slice(4); return commit("נשמר"); }
@@ -4228,6 +4526,7 @@ document.addEventListener("change", e => {
   if (d.teampic !== undefined) return addPhoto("team", el.files[0]);
   if (d.many !== undefined) return void readMany([...el.files]);
   const top = parts().at(-1) || "", r = route(top);
+  if (d.move !== undefined && el.value) return moveLine(r, el.value);
   if (d.sel) { r.at.obj[d.sel] = el.value; if (r.at.obj.draft) r.at.obj.touched = true; return commit("נשמר"); }
   if (d.link !== undefined && el.value) { r.at.obj.people.push(el.value); if (r.at.obj.draft) r.at.obj.touched = true; return commit("נוסף"); }
   if (d.newperson !== undefined && el.value.trim()) {
@@ -4241,7 +4540,7 @@ document.addEventListener("change", e => {
   const back = "אי אפשר להשאיר ריק. מה שהיה כתוב חזר";
   if (d.rename) { if (!el.value.trim()) { render(); return warn(back); } commit("השם נשמר"); return DATA.flush(); }
   if (d.f === undefined && !d.l) return;
-  if (!el.value.trim() && first.trim() && (r.type === "tm" || DATA.emptied())) {
+  if (!el.value.trim() && first.trim() && (r.type === "tm" || d.f === "teamName" || DATA.emptied())) {
     el.value = first;
     el.dispatchEvent(new Event("input", { bubbles: true }));
     DATA.flush();
@@ -4302,6 +4601,7 @@ document.addEventListener("touchend", e => {
 document.addEventListener("toggle", e => {
   const k = e.target.dataset?.k;
   if (k) e.target.open ? open.add(k) : open.delete(k);
+  if (k?.startsWith("hist:")) DATA.pastOpened(k, e.target.open);
 }, true);
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { document.activeElement?.blur(); return pop(); }
@@ -4318,7 +4618,7 @@ function renamed(real) {
   lastKey = fix(lastKey);
   setHash("#" + next, true, true);
 }
-Object.assign(APP, { TASK_STATES, STATUS, render, toast, saved, hush, rename: renamed, mTitle, icon, esc, card, head, list, fold, dm, dow, newId,
+Object.assign(APP, { TASK_STATES, STATUS, isOpen: k => open.has(k), render, toast, saved, hush, rename: renamed, mTitle, icon, esc, card, head, list, fold, dm, dow, newId,
   editing: () => !!parts().at(-1)?.startsWith("e:"),
   holding: () => refused.size > 0 || !!ui.search.trim() || !!ui.q.trim() || (!!ui.aq.trim() && parts().at(-1) === "add:point") });
 Object.defineProperty(APP, "state", { get: () => S, set: value => { S = value; } });
