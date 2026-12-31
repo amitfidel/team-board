@@ -165,17 +165,12 @@ b.nm{font-weight:700}
 .vid .i{width:17px;height:17px}
 
 
-.seats{padding:0 12px 4px}
-.seats .cap b{font-weight:700}
-.seats .cap{display:flex;justify-content:space-between;gap:8px;align-items:baseline;padding:10px 0 2px}
-.seats .cap b{font-size:14px}
-.seats .cap span{font-size:13px;color:var(--ink-3)}
-.seats ul{display:none}
-.seats .bar{height:4px;margin:2px 0 8px;border-radius:2px;background:var(--line);overflow:hidden}
-.seats .bar i{display:block;min-height:0;height:100%;border-radius:4px;background:var(--accent)}
-.seats li button,.seats li i{display:grid;place-items:center;width:100%;min-height:46px}
-.seats .av{width:40px;height:40px;font-size:13px}
-.seats li i span{width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--line-2)}
+.interviews{padding:0 8px 4px}
+.interviews .cap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px;font-size:14px}
+.interviews .cap .i{width:16px;height:16px;color:var(--ink-3)}
+.interviews ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr))}
+.interviews li button{display:grid;place-items:center;width:100%;min-height:46px}
+.interviews .av{width:40px;height:40px;font-size:13px}
 
 .btn.mark{margin-inline-start:6px;min-width:44px}
 .pl>.row{flex:1}
@@ -278,6 +273,7 @@ input::placeholder{color:var(--ink-3)}
 .field>label,.field>span{font-size:14px;color:var(--ink-3)}
 .links{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 10px}
 .links:empty{display:none}
+.links.solo{padding:10px 0}
 .links .btn{flex:1 1 auto}
 .links.quiet .btn{border-color:transparent;background:none;color:var(--ink-3);font-weight:500}
 
@@ -450,8 +446,6 @@ input.hide{position:absolute;width:1px;height:1px;opacity:0}
   #toast{bottom:24px}
 }
 @media (min-width:700px){
-  .seats .bar{display:none}
-  .seats ul{display:grid;grid-template-columns:repeat(10,1fr)}
   .daystrip{display:none}
   .wk{margin-inline:0}
   .wkgrid{grid-template-columns:36px repeat(7,minmax(0,1fr))}
@@ -2041,7 +2035,7 @@ if (typeof module !== 'undefined') module.exports = { fromStore, toRows, diff, k
 
 function makeData(app) {
 const STORE_URL = "https://script.google.com/macros/s/AKfycbzMh1Aqdbia_EN7H40rjZK9ait5aF5a87OY3Dex2nys1OBD1C7uZQbQv00DznPPnzea/exec";
-const BUILD = "7a2bb47e";
+const BUILD = "309cca7a";
 
 const memory = new Map();
 let storage = { getItem: k => (memory.has(k) ? memory.get(k) : null), setItem: (k, v) => memory.set(k, v), removeItem: k => memory.delete(k) };
@@ -2994,12 +2988,14 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) fres
 
 
 function whoCard(m) {
-  if (teamMeeting(m) || !callWord(m)) return "";
+  if (teamMeeting(m)) return "";
    
   const iv = m.eventId && m.kind !== "ראיון" ? `<button class="btn" data-act="iv:${m.id}">זה ראיון</button>` : "";
-  if (m.people.length) return iv && m.plain ? card(`<div class="links">${iv}</div>`) : "";
-   
-  const uncounted = m.eventId && m.kind === "ראיון" ? `<p class="basis">ייספר כראיון אחרי שבוחרים עם מי</p>` : "";
+  
+
+  const asked = (m.kind === "פגישה" && isPast(m) && !m.series && !m.seriesOf) || (m.plain && !!callWord(m));
+  if (m.people.length) return iv && asked ? card(`<div class="links solo">${iv}</div>`) : "";
+  if (!callWord(m)) return "";
   const words = s => ` ${nameKey(String(s).normalize("NFKC").replace(/[^\p{L}\p{N}\u00ad\u061c\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff"'׳״]+/gu, " "))} `;
   const title = words(m.title);
   const named = S.people.filter(p => p.kind !== "org" && !p.unnamed && p.name.trim().includes(" ") && title.includes(words(p.name)));
@@ -3010,7 +3006,7 @@ function whoCard(m) {
     if (twins.length < 2) return [p, pname(p)];
     return twins.every(apart) && new Set(twins.map(apart)).size === twins.length ? [p, `${pname(p)} · ${apart(p)}`] : null;
   }).filter(Boolean);
-  return card(head("עם מי?") + `<div class="links">${offers.map(([p, text]) => `<button class="btn primary" data-act="tie:${m.id}:${p.id}">${icon("plus")} ${esc(text)}</button>`).join("")}<button class="btn" data-go="e:m:${m.id}:newname">להוסיף אדם</button>${iv}</div>${uncounted}`);
+  return card(head("עם מי?") + `<div class="links">${offers.map(([p, text]) => `<button class="btn primary" data-act="tie:${m.id}:${p.id}">${icon("plus")} ${esc(text)}</button>`).join("")}<button class="btn" data-go="e:m:${m.id}:newname">להוסיף אדם</button>${iv}</div>`);
 }
 
 
@@ -3097,7 +3093,11 @@ const upcoming = () => once("upcoming", () => S.meetings.map(nextOf).filter(m =>
 const undated = () => S.meetings.filter(m => !m.date);
 const past = () => once("past", () => S.meetings.filter(m => isPast(m) && !skipped(m, m.date)).sort((a, b) => byWhen(b, a)));
 const held = m => isPast(m);
-const spokeAt = (p, kinds = ["ראיון", "שיחה"]) => past().find(m => kinds.includes(m.kind) && m.people.includes(p.id) && held(m));
+const spokeAt = p => past().find(m => ["ראיון", "שיחה"].includes(m.kind) && m.people.includes(p.id) && held(m));
+
+
+const interviews = () => past().filter(m => m.kind === "ראיון");
+const interviewsWord = n => (!n ? "עוד אין ראיונות" : n === 1 ? "ראיון אחד" : `<bdi>${n}</bdi> ראיונות`);
 const mPeople = m => m.people.map(P).filter(Boolean);
  
 const GENERAL = /^(?:(?:ראיון|פגישה|פגישת|שיחה|שיחת|ביקור|ישיבה|זום|טלפון|טלפוני|טלפונית|היכרות|וידאו|zoom|meet|meeting|call|interview|בלי שם)(?:[\s\-\u2013:|,/]+|$))+$/i;
@@ -3260,14 +3260,12 @@ const became = s => S.promises.some(x => stepNo(x.id, s.id));
 const ownSteps = () => S.own.filter(s => !became(s));
 
  
-function seats() {
-  const met = S.people.map(p => [p, spokeAt(p, ["ראיון"])]).filter(x => x[1]).sort((a, b) => byWhen(a[1], b[1]));
-  const total = Math.max(S.goal.interviews, met.length);
-  const cells = met.map(([p]) => `<li><button data-go="p:${p.id}" aria-label="${esc(pname(p))}">${avatar(p)}</button></li>`)
-    .concat(Array(total - met.length).fill('<li><i><span></span></i></li>'));
-  return `<section class="card seats" aria-label="ראיונות">
-    <button class="cap" data-go="e:goal"><b><bdi>${met.length}</bdi> מתוך <bdi>${S.goal.interviews}</bdi> ראיונות</b><span>יעד ${S.goal.by ? dm(S.goal.by) : "חסר"}</span></button>
-    <p class="bar" aria-hidden="true"><i style="width:${total ? Math.round(100 * met.length / total) : 0}%"></i></p><ul>${cells.join("")}</ul></section>`;
+ 
+function interviewsCard() {
+  const done = interviews(), met = [...new Set(done.flatMap(m => m.people))].map(P).filter(Boolean);
+  const faces = met.map(p => `<li><button data-go="p:${p.id}" aria-label="${esc(pname(p))}">${avatar(p)}</button></li>`);
+  return `<section class="card interviews" aria-label="ראיונות">
+    <button class="cap" data-tab="past"><b>${interviewsWord(done.length)}</b>${icon("fwd")}</button>${faces.length ? `<ul>${faces.join("")}</ul>` : ""}</section>`;
 }
 
 
@@ -3385,7 +3383,7 @@ function pageNext() {
   const focus = focusCard(f), mineBlock = mineCard(me, mine), team = teamLine();
    
   const top = (f.m && f.state !== "later") || !mine.length ? [focus, mineBlock, team] : [mineBlock, team, focus];
-  const colA = [...top, due, asks.length ? card(head("איך היה?") + list(asks.map(m => meetingRow(m)))) : "", seats()].join("");
+  const colA = [...top, due, asks.length ? card(head("איך היה?") + list(asks.map(m => meetingRow(m)))) : "", interviewsCard()].join("");
   const saidCounts = counts("us", "late", "loose");
   const colB = [
     card(head("בהמשך") + (later.length ? list(later.slice(0, open_).map(m => meetingRow(m))) : "") +
@@ -3595,7 +3593,7 @@ function pagePast() {
     bucket.push(`<button class="row" data-go="m:${m.id}">${teamFace(m) || (p ? avatar(p) : m.kind === "צוות" ? `<span class="av">${icon("team")}</span>` : callWord(m) ? `<span class="av">${icon("call")}</span>` : `<span class="av open">${esc(m.kind[0])}</span>`)}<span class="main"><span class="one"><b class="nm">${esc(name)}</b></span>${whole ? `<span class="s">${esc(topic)}</span>` : ""}${second ? `<span class="s">${second}</span>` : ""}</span><span class="on">${dm(m.date)}</span></button>`);
   }
   flush();
-  return `<div class="narrow">${title("עבר", `${rows.filter(m => m.kind === "ראיון" && held(m)).length} ראיונות`)}${out || '<p class="empty">עוד אין פגישות.</p>'}${card(addBtn("m", "הוספה", 'data-kind="ראיון" data-past="1"'))}</div>`;
+  return `<div class="narrow">${title("עבר", interviewsWord(interviews().length), true)}${out || '<p class="empty">עוד אין פגישות.</p>'}${card(addBtn("m", "הוספה", 'data-kind="ראיון" data-past="1"'))}</div>`;
 }
 function peopleList() {
   const f = FILTERS.find(x => x[0] === ui.filter) || FILTERS[0];
@@ -3828,7 +3826,6 @@ function target(type, id, sub, i) {
     case "ppt": return str(P(id)?.points, sub);
     case "af": return str(byId(A(id)?.after, sub)?.v, i);
     case "tm": return str(S.team, id);
-    case "goal": return { obj: S.goal };
     case "about": return { obj: S };
     case "prob": return { obj: S };
     case "ln": return LINKS[id]?.(sub) && { links: LINKS[id](sub) };
@@ -3836,7 +3833,7 @@ function target(type, id, sub, i) {
   return null;
 }
 const route = top => { const [e, type, id, sub, i] = top.split(":"); return e === "e" ? { type, id, sub, i, at: target(type, id, sub, i) } : null; };
-const WHAT = { m: "פגישה", p: "אדם", t: "הגשה", pr: "הבטחה", as: "הנחה", ck: "שאלה פתוחה", de: "החלטה", st: "צעד", own: "צעד שלנו", rq: "מה נדרש", mo: "פרט", fa: "פרט", afg: "קבוצה", mq: "שאלה", pt: "מסקנה", ppt: "מסקנה", af: "שורה", tm: "חבר צוות", goal: "יעד הראיונות", prob: "הגדרת הבעיה", about: "פרטי הצוות", ln: "קישורים" };
+const WHAT = { m: "פגישה", p: "אדם", t: "הגשה", pr: "הבטחה", as: "הנחה", ck: "שאלה פתוחה", de: "החלטה", st: "צעד", own: "צעד שלנו", rq: "מה נדרש", mo: "פרט", fa: "פרט", afg: "קבוצה", mq: "שאלה", pt: "מסקנה", ppt: "מסקנה", af: "שורה", tm: "חבר צוות", prob: "הגדרת הבעיה", about: "פרטי הצוות", ln: "קישורים" };
 const choices = list => list.map(x => Array.isArray(x) ? x : [x, x]);
 function fields(type, x) {
   const person = x.people?.length || x.kind !== "צוות";
@@ -3861,7 +3858,6 @@ function fields(type, x) {
     case "rq": return [["t", "מה", "area"], ["opt", "רשות", "bool"], ["done", "בוצע", "bool"]];
     case "mo": case "fa": return [["k", "כותרת"], ["v", "פירוט", "area"]];
     case "afg": return [["k", "שם הקבוצה"]];
-    case "goal": return [["interviews", "כמה ראיונות", "number"], ["by", "עד מתי", "date"]];
     case "prob": return [["problem", "הנוסח", "area"]];
     case "about": return [["teamName", "שם הצוות"], ["flight", "טיסה", "date"]];
     case "pt": case "ppt": return [["text", "מה", "area"], ["to", "להעביר ל", "move"]];
@@ -3929,7 +3925,7 @@ function jumps(x) {
 const TABLE_OF = { m: "meetings", p: "people", t: "tasks", pr: "promises", as: "assumptions", ck: "open_facts", de: "decisions", st: "steps", own: "own_steps", rq: "checklist",
   mo: "facts", fa: "facts", afg: "groups", mq: "questions", pt: "conclusions", ppt: "conclusions", af: "group_lines", tm: "team" };
 function pastOf({ type, at }) {
-  const settings = { goal: ["goal_interviews", "goal_by"], prob: ["problem"], about: ["team_name", "flight"] }[type];
+  const settings = { prob: ["problem"], about: ["team_name", "flight"] }[type];
   if (settings) return { table: "settings", ids: settings };
   if (type === "ln") return { table: "links", ids: at.links.map(l => l[2]).filter(Boolean) };
   const table = TABLE_OF[type];
@@ -3943,7 +3939,7 @@ function screenEdit(r) {
     const rows = at.links.map(([l, u, id], i) => `<div class="linkrow"><input type="text" data-l="${i}:0" value="${esc(l)}" placeholder="שם הקישור" aria-label="שם הקישור"><input type="url" data-l="${i}:1" value="${esc(refused.get(id) ?? u)}" class="${refused.has(id) ? "missing" : ""}" placeholder="כתובת https" aria-label="כתובת הקישור" dir="ltr"><button class="x" data-unl="${i}" aria-label="הסרת הקישור">${icon("close")}</button></div>`).join("");
     return { title: WHAT.ln, edit: "", body: card(rows + addBtn("ln")) + `<button class="btn primary wide" data-act="done">סיום</button>` + DATA.history(pastOf(r)) };
   }
-  const fixed = type === "goal" || type === "prob" || type === "about";
+  const fixed = type === "prob" || type === "about";
   const cal = type === "m" && at.obj.eventId;
   const gone = type === "m" && at.obj.repeat ? "הסרה של כל השבועות" : cal ? "הסרה מהאפליקציה" : "הסרה";
   const mayGo = !fixed && (type !== "tm" || DATA.owner());
@@ -4110,7 +4106,6 @@ function write(r, key, raw) {
   const { at, type } = r;
   if (at.i !== undefined) { if (type !== "tm") at.list[at.i] = raw; }
   else if (key === "alias") at.obj.alias = raw.split(",").map(s => s.trim()).filter(Boolean);
-  else if (key === "interviews") { const n = parseInt(raw, 10); if (n >= 0) at.obj[key] = n; }
   else if (type === "p" && key === "name" && at.obj.unnamed && raw.trim()) named(at.obj, raw);
   else at.obj[key] = raw;
   if (at.obj?.draft) at.obj.touched = true;
